@@ -1,0 +1,1785 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>ER Electrolyte Corrections</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap');
+
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface2: #1c2128;
+    --border: #30363d;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --accent: #58a6ff;
+    --green: #3fb950;
+    --yellow: #d29922;
+    --red: #f85149;
+    --orange: #ff7b44;
+    --purple: #bc8cff;
+    --cyan: #39d0d8;
+    --font: 'IBM Plex Sans', sans-serif;
+    --mono: 'IBM Plex Mono', monospace;
+    --tab-height: 48px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 15px;
+    line-height: 1.65;
+    min-height: 100vh;
+    overscroll-behavior: none;
+  }
+
+  /* ===== HEADER ===== */
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 16px 10px;
+    position: sticky;
+    top: 0;
+    z-index: 200;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .header-left { display: flex; align-items: center; gap: 10px; }
+  header h1 {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--accent);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    line-height: 1.2;
+  }
+  header span.sub {
+    font-size: 10px;
+    color: var(--muted);
+    font-family: var(--mono);
+    display: block;
+  }
+  .quiz-toggle-btn {
+    background: rgba(188,140,255,0.15);
+    border: 1px solid rgba(188,140,255,0.35);
+    border-radius: 6px;
+    color: var(--purple);
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 6px 12px;
+    cursor: pointer;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .quiz-toggle-btn:active { opacity: 0.7; }
+
+  /* ===== NAV TABS ===== */
+  .nav-tabs {
+    display: flex;
+    gap: 0;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    position: sticky;
+    top: 57px;
+    z-index: 100;
+  }
+  .nav-tabs::-webkit-scrollbar { display: none; }
+
+  .tab-btn {
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    color: var(--muted);
+    font-family: var(--font);
+    font-size: 12px;
+    font-weight: 500;
+    padding: 10px 14px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.15s;
+    letter-spacing: 0.02em;
+    flex-shrink: 0;
+  }
+  .tab-btn:active { opacity: 0.7; }
+  .tab-btn.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+
+  /* ===== CONTENT ===== */
+  .content { padding: 14px; max-width: 760px; margin: 0 auto; padding-bottom: 60px; }
+  .section { display: none; }
+  .section.active { display: block; }
+
+  /* ===== CARDS ===== */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin-bottom: 12px;
+    overflow: hidden;
+  }
+  .card-header {
+    padding: 13px 14px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    user-select: none;
+    transition: background 0.15s;
+    min-height: 48px;
+  }
+  .card-header:active { background: var(--surface2); }
+  .card-title {
+    font-weight: 600;
+    font-size: 14px;
+    flex: 1;
+    line-height: 1.3;
+  }
+  .card-body {
+    padding: 0 14px;
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.35s ease, padding 0.2s;
+  }
+  .card-body.open {
+    max-height: 6000px;
+    padding: 0 14px 14px;
+  }
+  .chevron {
+    font-size: 10px;
+    color: var(--muted);
+    transition: transform 0.2s;
+    margin-left: auto;
+    flex-shrink: 0;
+  }
+  .card-header.open .chevron { transform: rotate(180deg); }
+
+  /* ===== BADGES ===== */
+  .badge {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 9px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 4px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    flex-shrink: 0;
+  }
+  .badge-red    { background: rgba(248,81,73,0.15);  color: var(--red);    border: 1px solid rgba(248,81,73,0.3); }
+  .badge-yellow { background: rgba(210,153,34,0.15); color: var(--yellow); border: 1px solid rgba(210,153,34,0.3); }
+  .badge-green  { background: rgba(63,185,80,0.15);  color: var(--green);  border: 1px solid rgba(63,185,80,0.3); }
+  .badge-blue   { background: rgba(88,166,255,0.15); color: var(--accent); border: 1px solid rgba(88,166,255,0.3); }
+  .badge-orange { background: rgba(255,123,68,0.15); color: var(--orange); border: 1px solid rgba(255,123,68,0.3); }
+  .badge-purple { background: rgba(188,140,255,0.15);color: var(--purple); border: 1px solid rgba(188,140,255,0.3); }
+  .badge-cyan   { background: rgba(57,208,216,0.15); color: var(--cyan);   border: 1px solid rgba(57,208,216,0.3); }
+
+  /* ===== GRIDS ===== */
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+  @media (max-width: 520px) {
+    .grid2, .grid3 { grid-template-columns: 1fr; }
+  }
+
+  /* ===== BOXES ===== */
+  .box {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+  }
+  .box-title {
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+
+  /* ===== FORMULA ===== */
+  .formula {
+    background: #0d1f3c;
+    border: 1px solid rgba(88,166,255,0.3);
+    border-radius: 8px;
+    padding: 12px 14px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--accent);
+    margin: 10px 0;
+    line-height: 1.9;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* ===== CALLOUTS ===== */
+  .warn {
+    background: rgba(248,81,73,0.08);
+    border-left: 3px solid var(--red);
+    border-radius: 0 8px 8px 0;
+    padding: 10px 13px;
+    margin: 10px 0;
+    font-size: 13.5px;
+  }
+  .pearl {
+    background: rgba(63,185,80,0.08);
+    border-left: 3px solid var(--green);
+    border-radius: 0 8px 8px 0;
+    padding: 10px 13px;
+    margin: 10px 0;
+    font-size: 13.5px;
+  }
+  .info {
+    background: rgba(88,166,255,0.08);
+    border-left: 3px solid var(--accent);
+    border-radius: 0 8px 8px 0;
+    padding: 10px 13px;
+    margin: 10px 0;
+    font-size: 13.5px;
+  }
+  .id-prep {
+    background: rgba(57,208,216,0.07);
+    border-left: 3px solid var(--cyan);
+    border-radius: 0 8px 8px 0;
+    padding: 10px 13px;
+    margin: 10px 0;
+    font-size: 13.5px;
+  }
+  .tip-label {
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    margin-bottom: 5px;
+  }
+  .warn .tip-label  { color: var(--red); }
+  .pearl .tip-label { color: var(--green); }
+  .info .tip-label  { color: var(--accent); }
+  .id-prep .tip-label { color: var(--cyan); }
+
+  /* ===== TABLES ===== */
+  .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 10px 0; border-radius: 8px; border: 1px solid var(--border); }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; min-width: 380px; }
+  th {
+    background: var(--surface2);
+    color: var(--muted);
+    font-weight: 600;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 9px 10px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  td { padding: 8px 10px; border-bottom: 1px solid rgba(48,54,61,0.5); vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+
+  h3 {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--muted);
+    margin: 16px 0 8px;
+  }
+  h4 { font-size: 14px; font-weight: 600; color: var(--text); margin: 12px 0 6px; }
+  ul, ol { padding-left: 18px; margin: 6px 0; }
+  li { margin: 4px 0; font-size: 13.5px; }
+  p { margin: 6px 0; font-size: 13.5px; }
+  .divider { border: none; border-top: 1px solid var(--border); margin: 14px 0; }
+  strong { color: var(--text); }
+
+  /* ===== SEVERITY BARS ===== */
+  .sev-row {
+    display: flex;
+    gap: 5px;
+    margin: 10px 0;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .sev-item {
+    flex: 1;
+    min-width: 60px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 6px;
+    text-align: center;
+  }
+  .sev-item .val { font-family: var(--mono); font-size: 11px; font-weight: 600; }
+  .sev-item .label { font-size: 9px; color: var(--muted); margin-top: 3px; }
+
+  /* ===== CALCULATORS ===== */
+  .calc-box {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    margin: 12px 0;
+  }
+  .calc-title {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--cyan);
+    margin-bottom: 14px;
+  }
+  .calc-field { margin-bottom: 12px; }
+  .calc-field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+  .calc-field input, .calc-field select {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 15px;
+    padding: 10px 12px;
+    width: 100%;
+    outline: none;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  .calc-field input:focus, .calc-field select:focus { border-color: var(--accent); }
+  .calc-btn {
+    background: rgba(88,166,255,0.15);
+    border: 1px solid rgba(88,166,255,0.35);
+    border-radius: 8px;
+    color: var(--accent);
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 12px 20px;
+    cursor: pointer;
+    letter-spacing: 0.04em;
+    width: 100%;
+    margin-top: 4px;
+  }
+  .calc-btn:active { opacity: 0.7; }
+  .calc-result {
+    background: #0d1f3c;
+    border: 1px solid rgba(88,166,255,0.2);
+    border-radius: 8px;
+    padding: 12px 14px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--accent);
+    margin-top: 12px;
+    display: none;
+    line-height: 1.9;
+    white-space: pre-wrap;
+  }
+  .calc-result.show { display: block; }
+
+  /* ===== QUIZ MODE ===== */
+  #quiz-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: var(--bg);
+    z-index: 500;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  #quiz-overlay.active { display: flex; flex-direction: column; }
+  .quiz-header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .quiz-header h2 { font-family: var(--mono); font-size: 13px; color: var(--purple); letter-spacing: 0.05em; text-transform: uppercase; }
+  .quiz-close {
+    background: rgba(248,81,73,0.15);
+    border: 1px solid rgba(248,81,73,0.3);
+    border-radius: 6px;
+    color: var(--red);
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 6px 12px;
+    cursor: pointer;
+  }
+  .quiz-progress-bar {
+    height: 3px;
+    background: var(--border);
+  }
+  .quiz-progress-fill {
+    height: 100%;
+    background: var(--purple);
+    transition: width 0.3s ease;
+  }
+  .quiz-body { flex: 1; padding: 20px 16px; max-width: 600px; margin: 0 auto; width: 100%; }
+  .quiz-counter { font-size: 11px; color: var(--muted); font-family: var(--mono); margin-bottom: 16px; }
+  .quiz-category { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.07em; color: var(--purple); margin-bottom: 12px; }
+  .quiz-question {
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.5;
+    color: var(--text);
+    margin-bottom: 24px;
+    min-height: 60px;
+  }
+  .quiz-options { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
+  .quiz-opt {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    font-size: 14px;
+    color: var(--text);
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+    text-align: left;
+    line-height: 1.4;
+  }
+  .quiz-opt:active { background: var(--surface2); }
+  .quiz-opt.correct { border-color: var(--green); background: rgba(63,185,80,0.1); color: var(--green); }
+  .quiz-opt.wrong   { border-color: var(--red);   background: rgba(248,81,73,0.1);  color: var(--red); }
+  .quiz-opt.reveal  { border-color: var(--green); background: rgba(63,185,80,0.06); }
+  .quiz-opt:disabled { cursor: default; }
+  .quiz-explanation {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    font-size: 13.5px;
+    color: var(--muted);
+    line-height: 1.6;
+    margin-bottom: 16px;
+    display: none;
+  }
+  .quiz-explanation.show { display: block; }
+  .quiz-explanation strong { color: var(--text); }
+  .quiz-next-btn {
+    background: rgba(88,166,255,0.15);
+    border: 1px solid rgba(88,166,255,0.35);
+    border-radius: 10px;
+    color: var(--accent);
+    font-family: var(--font);
+    font-size: 15px;
+    font-weight: 600;
+    padding: 14px;
+    cursor: pointer;
+    width: 100%;
+    display: none;
+  }
+  .quiz-next-btn.show { display: block; }
+  .quiz-next-btn:active { opacity: 0.7; }
+  .quiz-score {
+    text-align: center;
+    padding: 30px 16px;
+  }
+  .quiz-score .score-num {
+    font-family: var(--mono);
+    font-size: 56px;
+    font-weight: 600;
+    color: var(--accent);
+    display: block;
+  }
+  .quiz-score .score-label { font-size: 16px; color: var(--muted); margin: 8px 0 24px; }
+  .quiz-score .score-msg { font-size: 15px; color: var(--text); margin-bottom: 28px; line-height: 1.6; }
+  .quiz-restart-btn {
+    background: rgba(188,140,255,0.15);
+    border: 1px solid rgba(188,140,255,0.35);
+    border-radius: 10px;
+    color: var(--purple);
+    font-family: var(--font);
+    font-size: 15px;
+    font-weight: 600;
+    padding: 14px;
+    cursor: pointer;
+    width: 100%;
+    max-width: 300px;
+    margin: 0 auto;
+    display: block;
+  }
+
+  /* ===== MISC ===== */
+  .step-box {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    margin: 8px 0;
+    counter-increment: step;
+  }
+  .step-num { font-family: var(--mono); font-size: 10px; color: var(--muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.06em; }
+  .id-flag { display: inline-block; background: rgba(57,208,216,0.12); border: 1px solid rgba(57,208,216,0.3); border-radius: 4px; font-size: 10px; font-family: var(--mono); color: var(--cyan); padding: 1px 6px; letter-spacing: 0.04em; margin-left: 4px; vertical-align: middle; text-transform: uppercase; }
+</style>
+</head>
+<body>
+
+<!-- ===== QUIZ OVERLAY ===== -->
+<div id="quiz-overlay">
+  <div class="quiz-header">
+    <h2>⚡ Electrolyte Quiz</h2>
+    <button class="quiz-close" onclick="closeQuiz()">✕ Exit</button>
+  </div>
+  <div class="quiz-progress-bar">
+    <div class="quiz-progress-fill" id="quizProgressFill" style="width:0%"></div>
+  </div>
+  <div class="quiz-body" id="quizBody">
+    <!-- injected by JS -->
+  </div>
+</div>
+
+<!-- ===== MAIN APP ===== -->
+<header>
+  <div class="header-left">
+    <div>
+      <h1>⚡ ER Electrolyte Corrections</h1>
+      <span class="sub">Emergency Internal Medicine · ID Preparations Included</span>
+    </div>
+  </div>
+  <button class="quiz-toggle-btn" onclick="startQuiz()">🎯 Quiz</button>
+</header>
+
+<div class="nav-tabs" id="navTabs">
+  <button class="tab-btn active" onclick="switchTab('overview', this)">Overview</button>
+  <button class="tab-btn" onclick="switchTab('sodium', this)">Sodium</button>
+  <button class="tab-btn" onclick="switchTab('potassium', this)">Potassium</button>
+  <button class="tab-btn" onclick="switchTab('calcium', this)">Calcium</button>
+  <button class="tab-btn" onclick="switchTab('magnesium', this)">Magnesium</button>
+  <button class="tab-btn" onclick="switchTab('phosphate', this)">Phosphate</button>
+  <button class="tab-btn" onclick="switchTab('calcs', this)">Calcs</button>
+  <button class="tab-btn" onclick="switchTab('monitoring', this)">Monitor</button>
+  <button class="tab-btn" onclick="switchTab('pearls', this)">Pit & Pearls</button>
+</div>
+
+<div class="content">
+
+<!-- ===== OVERVIEW ===== -->
+<div id="tab-overview" class="section active">
+
+  <div class="card">
+    <div class="card-header open" onclick="toggleCard(this)">
+      <span class="badge badge-blue">FRAMEWORK</span>
+      <span class="card-title">How to Think About Electrolytes in the ER</span>
+      <span class="chevron">▼</span>
+    </div>
+    <div class="card-body open">
+      <p>Before you touch anything, answer these three questions in order:</p>
+      <ol style="margin:12px 0">
+        <li><strong>Is the patient <span style="color:var(--red)">acutely symptomatic</span>?</strong> — Symptoms drive urgency, not numbers alone.</li>
+        <li><strong>Is this <span style="color:var(--yellow)">acute or chronic</span>?</strong> — Chronic imbalances tolerated for days must NOT be corrected rapidly.</li>
+        <li><strong>What is the <span style="color:var(--accent)">underlying cause</span>?</strong> — Treating the cause is always parallel to replacement; replacement alone buys time.</li>
+      </ol>
+      <div class="warn">
+        <div class="tip-label">⚠ Core Principle</div>
+        The speed of correction must mirror the speed of onset. Fast onset → faster correction acceptable. Chronic onset → slow, deliberate correction to prevent osmotic injury or rebound.
+      </div>
+      <div class="info">
+        <div class="tip-label">Always Think in Pairs</div>
+        Mg + K go together — fix Mg first or K won't hold. K + phosphate go together in DKA. Ca + Mg + K all shift with acid-base. Never treat one electrolyte in isolation.
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header open" onclick="toggleCard(this)">
+      <span class="badge badge-red">LIFE THREATS</span>
+      <span class="card-title">When to Act Immediately — No Debate</span>
+      <span class="chevron">▼</span>
+    </div>
+    <div class="card-body open">
+      <div class="table-wrap">
+      <table>
+        <tr><th>Electrolyte</th><th>Trigger</th><th>First Move</th></tr>
+        <tr><td>Na ↓ acute</td><td>Seizure, coma, Na &lt;120 acute</td><td>3% NaCl 100–150 mL bolus IV over 10–20 min</td></tr>
+        <tr><td>K ↑</td><td>ECG changes, K ≥6.5</td><td>Calcium gluconate 10% 1–2 g IV immediately</td></tr>
+        <tr><td>K ↓</td><td>K &lt;2.5, arrhythmia, paralysis</td><td>IV KCl + cardiac monitor</td></tr>
+        <tr><td>Ca ↓</td><td>Tetany, seizure, QT prolonged</td><td>Ca gluconate 10% 1–2 g IV slow push</td></tr>
+        <tr><td>Ca ↑</td><td>Ca &gt;14, AMS, ECG changes</td><td>NS resuscitation first (200–500 mL/h)</td></tr>
+        <tr><td>Mg ↓</td><td>Torsades, seizure</td><td>MgSO₄ 2 g IV over 5–15 min</td></tr>
+        <tr><td>Mg ↑</td><td>Resp arrest, loss of DTR</td><td>Ca gluconate + ventilator support</td></tr>
+        <tr><td>PO₄ ↓</td><td>&lt;1 mg/dL + symptomatic</td><td>IV phosphate replacement 0.5 mmol/kg over 6h</td></tr>
+      </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header" onclick="toggleCard(this)">
+      <span class="badge badge-purple">APPROACH</span>
+      <span class="card-title">Systematic Workup Before Replacing Anything</span>
+      <span class="chevron">▼</span>
+    </div>
+    <div class="card-body">
+      <h3>Minimum Baseline Labs</h3>
+      <div class="grid2">
+        <div class="box">
+          <div class="box-title">Always Order</div>
+          <ul>
+            <li>BMP (Na, K, Cl, HCO₃, BUN, Cr, glucose)</li>
+            <li>Serum Ca, Mg, PO₄</li>
+            <li>Serum albumin</li>
+            <li>VBG or ABG</li>
+            <li>12-lead ECG</li>
+          </ul>
+        </div>
+        <div class="box">
+          <div class="box-title">Contextual Add-ons</div>
+          <ul>
+            <li>Urine Na, Cl, osmolality (hyponatremia)</li>
+            <li>Spot urine K/Cr (renal K wasting)</li>
+            <li>PTH, 25-OH Vit D (hypocalcemia)</li>
+            <li>Serum osmolality (osmol gap)</li>
+            <li>Cortisol (adrenal insufficiency?)</li>
+            <li>TSH (hyponatremia + hypothyroid)</li>
+          </ul>
+        </div>
+      </div>
+      <div class="info">
+        <div class="tip-label">Clinical Logic</div>
+        Run VBG/ABG early — acid-base context predicts <em>why</em> the electrolyte is deranged (metabolic alkalosis → hypokalemia, acidosis → hyperkalemia shift, alkalosis → hypocalcemia).
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ===== SODIUM ===== -->
+<div id="tab-sodium" class="section">
+
+  <div class="card">
+    <div class="card-header open" onclick="toggleCard(this)">
+      <span class="badge badge-blue">REFERENCE</span>
+      <span class="card-title">Sodium — Normal 135–145 mEq/L</span>
+      <span class="chevron">▼</span>
+    </div>
+    <div class="card-body open">
+      <div class="sev-row">
+        <div class="sev-item"><div class="val" style="color:var(--red)">&lt;120</div><div class="label">Severe Hypo</div></div>
+        <div class="sev-item"><div class="val" style="color:var(--orange)">120–129</div><div class="label">Moderate</div></div>
+        <div class="sev-item"><div class="val" style="color:var(--yellow)">130–134</div><div class="label">Mild Hypo</div></div>
+        <div class="sev-item"><div class="val" style="color:var(--green)">135–145</div><div class="label">Normal</div></div>
+        <div class="sev-item"><div class="val" style="color:var(--yellow)">146–154</div><div class="label">Mild Hyper</div></div>
+        <div class="sev-item"><div class="val" style="color:var(--orange)">155–159</div><div class="label">Moderate</div></div>
+        <div class="sev-item"><div class="val" style="color:var(--red)">&gt;160</div><div class="label">Severe Hyper</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header open" onclick="toggleCard(this)">
+      <span class="badge badge-red">HYPONATREMIA</span>
+      <span class="card-title">Step-by-Step Diagnostic Reasoning</span>
+      <span class="chevron">▼</span>
+    </div>
+    <div class="card-body open">
+      <h3>Step 1 — Is it True Hyponatremia? Check Serum Osmolality</h3>
+      <div class="table-wrap">
+      <table>
+        <tr><th>Serum Osm</th><th>Type</th><th>Cause</th></tr>
+        <tr><td>&gt;295</td><td>Hypertonic hyponatremia</td><td>Hyperglycemia, mannitol, contrast</td></tr>
+        <tr><td>280–295</td><td>Pseudo-hyponatremia</td><td>Severe hyperlipidemia, hyperproteinemia (lab artifact)</td></tr>
+        <tr><td>&lt;280</td><td>True hypotonic hyponatremia</td><td>→ Proceed to Step 2</td></tr>
+      </table>
+      </div>
+      <div class="formula">Corrected Na for hyperglycemia =<br>Measured Na + 2.4 × [(glucose mg/dL − 100) / 100]</div>
+
+      <h3>Step 2 — Assess Volume Status + Urine Na</h3>
+      <div class="table-wrap">
+      <table>
+        <tr><th>Volume</th><th>Urine Na</th><th>Likely Cause</th></tr>
+        <tr><td>Hypovolemic</td><td>&lt;20</td><td>Extrarenal loss: diarrhea, vomiting, burns, third-spacing</td></tr>
+        <tr><td>Hypovolemic</td><td>&gt;20</td><td>Renal: diuretics, Addison's, salt-wasting nephropathy</td></tr>
+        <tr><td>Euvolemic</td><td>&gt;20</td><td>SIADH, hypothyroidism, adrenal insufficiency</td></tr>
+        <tr><td>Euvolemic</td><td>&lt;20</td><td>Polydipsia, low solute / tea-and-toast diet</td></tr>
+        <tr><td>Hypervolemic</td><td>&lt;20</td><td>CHF, cirrhosis, nephrotic syndrome</td></tr>
+        <tr><td>Hypervolemic</td><td>&gt;20</td><td>Renal failure (can't retain Na)</td></tr>
+      </table>
+      </div>
+
+      <h3>Step 3 — Is the Patient Symptomatic?</h3>
+      <div class="grid2">
+        <div class="box">
+          <div class="box-title" style="color:var(--yellow)">Mild–Moderate Symptoms</div>
+          <ul>
+            <li>Nausea, headache</li>
+            <li>Confusion, cognitive slowing</li>
+            <li>Fatigue, gait instability</li>
+          </ul>
+        </div>
+        <div class="box">
+          <div class="box-title" style="color:var(--red)">Severe Symptoms → Act Now</div>
+          <ul>
+            <li>Seizure</li>
+            <li>Obtundation / coma</li>
+            <li>Respiratory arrest</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header open" onclick="toggleCard(this)">
+      <span class="badge badge-red">HYPONATREMIA</span>
+      <span class="card-title">Correction Protocols & Calculations</span>
+      <span class="chevron">▼</span>
+    </div>
+    <div class="card-body open">
+      <div class="warn">
+        <div class="tip-label">⚠ CRITICAL RULE — Osmotic Demyelination Syndrome (ODS)</div>
+        Max correction rate: <strong>8–10 mEq/L in 24h</strong> (6–8 mEq/L for high-risk: alcoholism, malnutrition, hypokalemia, liver disease, Na &lt;105). Overcorrection = irreversible brain damage (locked-in syndrome, death). Set alarms.
+      </div>
+
+      <h4>Acute Symptomatic (Seizure, Coma)</h4>
+      <div class="box" style="border-color: rgba(248,81,73,0.4)">
+        <p><strong>3% NaCl</strong> 100–150 mL IV bolus over 10–20 min</p>
+        <p>Repeat ×1–2 if symptoms persist (max 3 doses)</p>
+        <p>Target: raise Na by 4–6 mEq/L to abort seizure</p>
+        <p>Then switch to slow controlled correction (max 0.5–1 mEq/L per hour)</p>
+      </div>
+
+      <h4>Key Formulas</h4>
+      <div class="formula">
+        Na deficit = TBW × (target Na − current Na)<br>
+        TBW = 0.6 × wt kg (adult male) | 0.5 × wt (female) | 0.45 × wt (elderly)<br><br>
+        Adrogue-Madias: ΔNa per 1L infusate = (infusate Na − serum Na) / (TBW + 1)<br><br>
+        Infusate Na content:<br>
+        3% NaCl = 513 mEq/L<br>
+        NS 0.9% = 154 mEq/L<br>
+        HalfNS 0.45% = 77 mEq/L<br>
+        D5W = 0 mEq/L
+      </div>
+
+      <h4>SIADH Management</h4>
+      <ul>
+        <li>Fluid restrict to 800–1000 mL/day</li>
+        <li>High-solute diet (urea 30g/day or NaCl tablets + furosemide)</li>
+        <li>Vaptans (tolvaptan) — specialist-level; watch for overcorrection</li>
+        <li>Treat underlying cause (pneumonia, CNS lesion, medications)</li>
+      </ul>
+
+      <div class="id-prep">
+        <div class="tip-label">🇮🇩 Indonesian Preparations</div>
+        <ul>
+          <li><strong>NaCl 3% (Hypertonic Saline)</strong> — widely available in Indonesian hospitals. Each 500 mL bag contains ~513 mEq Na. For 100 mL bolus, spike bag and give via IV push-set over 10–20 min. <em>~100 mL 3% NaCl raises Na by ~1.5–2 mEq/L in a 60 kg patient.</em></li>
+          <li><strong>NaCl 0.9% (NS)</strong> — ubiquitous. Each 500 mL = ~77 mEq Na. For hypovolemic hyponatremia: 500 mL over 4h. Effect ~0.5–1 mEq/L rise per 500 mL in 60 kg patient.</li>
+          <li><strong>Ringer Lactate (RL)</strong> — Na 130 mEq/L. Reasonable for volume resuscitation if Na not critically low. Avoid in SIADH.</li>
+          <li><strong>Dextrose 5% (D5W)</strong> — used to slow overcorrection. 1 L D5W lowers Na by ~1.5–2 mEq/L. Use when correction is running too fast.</li>
+        </ul>
+      </div>
+
+      <div class="pearl">
+        <div class="tip-label">✓ If Correcting Too Fast</div>
+        STOP the infusion. Give D5W or DDAVP 2 mcg IV. DDAVP can re-lower Na effectively within 1–2h if overcorrection occurs. Do not panic — you can reverse it.
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header" onclick="toggleCard(this)">
+      <span class="badge badge-orange">HYPERNATREMIA</span>
+      <span class="card-title">Evaluation & Free Water Correction</span>
+      <span class="chevron">▼</span>
+    </div>
+    <div class="card-body">
+      <h3>Causes by Mechanism</h3>
+      <div class="grid2">
+        <div class="box">
+          <div class="box-title">Free Water Loss (Most Common)</div>
+          <ul>
+            <li>Insensible loss (fever, burns, tachypnea)</li>
+            <li>Central diabetes insipidus</li>
+            <li>Nephrogenic DI (lithium, hypercalcemia)</li>
+            <li>Osmotic diuresis (DKA, HHS)</li>
+          </ul>
+        </div>
+        <div class="box">
+          <div class="box-title">Na Gain</div>
+          <ul>
+            <li>Hypertonic saline excess</li>
+            <li>NaHCO₃ excess</li>
+            <li>Mineralocorticoid excess</li>
+            <li>Hypertonic enteral feeds</li>
+          </ul>
+        </div>
+      </div>
+
+      <h4>Correction Protocol</h4>
+      <div class="warn">
+        <div class="tip-label">⚠ Risk: Cerebral Edema</div>
+        Max rate: <strong>0.5 mEq/L per hour, max 10–12 mEq/L in 24h</strong>. Too rapid → cerebral edema → herniation. Slow and steady.
+      </div>
+      <div class="formula">
+        Free Water Deficit (L) = TBW × [(current Na / target Na) − 1]<br>
+        TBW = 0.6 × wt kg (male) | 0.5 (female) | 0.45 (elderly)<br><br>
+        Rate = deficit / hours (usually over 48h)<br>
+        Add: maintenance (~30–40 mL/kg/day) + ongoing losses
+      </div>
+
+      <h4>Fluid of Choice</h4>
+      <ul>
+        <li><strong>Hemodynamically unstable:</strong> NS first to restore perfusion → then switch to hypotonic</li>
+        <li><strong>Stable + hypernatremia:</strong> D5W or HalfNS 0.45%</li>
+        <li><strong>Central DI:</strong> DDAVP + free water; consult endocrine</li>
+      </ul>
+
+      <div class="id-prep">
+        <div class="tip-label">🇮🇩 Indonesian Preparations</div>
+        <ul>
+          <li><strong>Dextrose 5% in Water (D5W / Dekstrosa 5%)</strong> — acts as free water after glucose is metabolized. 1 L D5W ≈ 1 L free water. <em>In a 65 kg male (TBW ~39 L), 1 L D5W lowers Na by ~1.5 mEq/L.</em></li>
+          <li><strong>HalfNS (NaCl 0.45%)</strong> — less commonly stocked in smaller RS but available at most RSUD. Each liter provides ~500 mL free water equivalent.</li>
+          <li><strong>Dextrose 5% in 0.225% NaCl (Dex-NaCl 1/4)</strong> — reasonable alternative if HalfNS unavailable; provides free water + small Na.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ===== POTASSIUM ===== -->
+<div id="tab-potassium" class="section">
+
+  <div class="card">
+    <div class="card-header open" onclick="toggleCard(this)">
+      <span class="badge badge-blue">REFERENCE</span>
+      <span class="card-title">Potassium — Normal 3.5–5.0 mEq/L</span>
+      <span class="chevron">▼</span>
+    </div>
+    <div class="card-body open">
+      <div class="sev-row">
+        <div class="sev-item"><div class="val" style="color:var(--red)">&lt;2.5</div><div class="label">Severe Hypo</div></div>
+        <div class="sev-item"><div class="val" style="color:var(--orange)">2.5–3.0</div><div class="label">Moderate</div></div>
+        <div class="sev-item"><div class="val" style="color:var(--yellow)">3.0–3.5</div><div class="label">Mild Hypo</div></div>
+        <div class="sev-item"><div class="val" style="color:var(--green)">3.5–5.0</div><div class="label">Normal</div></div>
+        <div class="sev-item"><div class="val" style="color:var(--yellow)">5.0–5.5</div><div class="label">Mild Hyper</div></div>
+        <div class="sev-item"><div class="val" style="color:var(--orange)">5.5–6.5</div><div class="label">Moderate</div></div>
+        <div class="sev-item"><div class="val" style="color:var(--red)">&gt;6.5</div><div class="label">Severe Hyper</div></div>
+      </div>
+      <div class="info">
+        <div class="tip-label">Body K Distribution</div>
+        98% of body K is intracellular. Serum K is a <em>poor reflection</em> of total stores. A serum K of 3.0 mEq/L represents ~200–400 mEq total body deficit. Always think about what's shifting K in/out of cells (acid-base, insulin, catecholamines).
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header open" onclick="toggleCard(this)">
+      <span class="badge badge-red">HYPERKALEMIA</span>
+      <span class="card-title">ECG-Guided Management — C-B-R Algorithm</span>
+      <span class="chevron">▼</span>
+    </div>
+    <div class="card-body open">
+      <h3>ECG Progression of Hyperkalemia</h3>
+      <div class="table-wrap">
+      <table>
+        <tr><th>K Level</th><th>ECG Finding</th><th>Significance</th></tr>
+        <tr><td>5.5–6.5</td><td>Peaked, narrow, tent-shaped T waves</td><td>Early — monitor closely</td></tr>
+        <tr><td>6.5–7.0</td><td>PR prolongation, P wave flattening</td><td>Getting dangerous</td></tr>
+        <tr><td>7.0–7.5</td><td>Wide QRS (&gt;0.12s), sine-wave pattern</td><td>Pre-arrest</td></tr>
+        <tr><td>&gt;7.5</td><td>VF, asystole</td><td>Cardiac arrest</td></tr>
+      </table>
+      </div>
+
+      <h3>Three Parallel Steps — C-B-R (start simultaneously)</h3>
+      <div class="grid3">
+        <div class="box" style="border-color:rgba(248,81,73,0.4)">
+          <div class="box-title" style="color:var(--red)">C — Cardioprotect</div>
+          <p><strong>Ca Gluconate 10%</strong><br>1–2 g IV over 5–10 min<br>Onset: 1–3 min<br>Duration: 30–60 min<br>Repeat q30–60min if ECG persists</p>
+          <div class="warn" style="font-size:12px; margin-top:8px">
+            <div class="tip-label">⚠</div>
+            CaCl₂ 1 g only in cardiac arrest (3× elemental Ca). Do NOT give Ca + bicarb in same line — precipitates.
+          </div>
+        </div>
+        <div class="box" style="border-color:rgba(210,153,34,0.4)">
+          <div class="box-title" style="color:var(--yellow)">B — Body Shift</div>
+          <p><strong>Insulin + Glucose</strong><br>Regular insulin 10 U IV<br>+ D50W 50 mL (if glucose &lt;250)<br>Onset: 15–30 min<br>Lowers K: ~0.5–1.5 mEq/L</p>
+          <p style="margin-top:8px"><strong>Salbutamol (Neb)</strong><br>10–20 mg neb or 0.5 mg IV<br>Lowers K: ~0.5–1.5 mEq/L<br><em>Additive with insulin</em></p>
+          <p style="margin-top:8px"><strong>NaHCO₃</strong><br>Only if pH &lt;7.1.<br>Modest effect at normal pH.</p>
+        </div>
+        <div class="box" style="border-color:rgba(88,166,255,0.4)">
+          <div class="box-title" style="color:var(--accent)">R — Remove K</div>
+          <p><strong>Furosemide</strong><br>40–80 mg IV if urine output present</p>
+          <p style="margin-top:8px"><strong>Kayexalate (SPS)</strong><br>15–30 g PO or PR<br>Slow — hours to days</p>
+          <p style="margin-top:8px"><strong>Hemodialysis</strong><br>Definitive in renal failure or K&gt;7.5 refractory to above</p>
+        </div>
+      </div>
+
+      <div class="id-prep">
+        <div class="tip-label">🇮🇩 Indonesian Preparations — Hyperkalemia</div>
+        <ul>
+          <li><strong>Calcium Gluconate 10% (Ca Glukonat)</strong> — standard 10 mL amp (1 g, ~93 mg elemental Ca). Give 1–2 amps IV over 5–10 min. <em>Widely available at all RS level.</em></li>
+          <li><strong>Regular Insulin (Actrapid / Humulin R)</strong> — 10 IU IV. Pair with D40% (25 mL D40% ≈ D50W 50 mL, gives ~10 g glucose). If glucose &gt;300, give insulin without dextrose.</li>
+          <li><strong>D40% (Dextrose 40%)</strong> — standard in Indonesia; 25 mL amp = 10 g glucose. Use 2–3 amps (50–75 mL) with insulin. <em>~2 amps D40% + 10 IU RI will drop K by 0.5–1.5 mEq/L within 30 min.</em></li>
+          <li><strong>Salbutamol (Ventolin) nebulization</strong> — 5 mg/2.5 mL vial; give 2–4 vials (10–20 mg total) via nebulizer. Drops K by additional 0.5–1 mEq/L.</li>
+          <li><strong>NaHCO₃ 8.4% (Mequinol / Bikarbonat Soda)</strong> — 50 mEq (50 mL) IV if metabolic acidosis pH &lt;7.1. Do NOT mix with Ca gluconate in same line.</li>
+          <li><strong>Kayexalate (Sodium Polystyrene Sulfonate)</strong> — available as powder. 15–30 g PO in sorbitol or as enema PR. Slow — expect 2–6h onset.</li>
+          <li><strong>Furosemide (Lasix)</strong> — 40–80 mg IV if diuresis adequate.</li>
+        </ul>
+      </div>
+
+      <div class="pearl">
+        <div class="tip-label">✓ Never Forget</div>
+        Calcium ONLY protects the heart — it does NOT lower K. You must always add a shifting agent (insulin ± salbutamol) AND a removal agent in parallel. One dose of Ca gluconate is not a treatment — it's a bridge.
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header open" onclick="toggleCard(this)">
+      <span class="badge badge-orange">HYPOKALEMIA</span>
+      <span class="card-title">Evaluation, Cause & Replacement</span>
+      <span class="chevron">▼</span>
+    </div>
+    <div class="card-body open">
+      <h3>Determine Cause (Renal vs Extrarenal)</h3>
+      <div class="formula">
+        TTKG = (Urine K / Serum K) / (Urine Osm / Serum Osm)<br>
+        TTKG &gt;4 → Renal wasting: aldosteronism, diuretics, RTA I/II, Gitelman, Bartter<br>
+        TTKG &lt;2 → Extrarenal: diarrhea, vomiting, poor intake, redistribution
+      </div>
+
+      <h3>Common ER Causes by Category</h3>
+      <div class="grid2">
+        <div class="box">
+          <div class="box-title">Redistribution (Total Body K Normal)</div>
+          <ul>
+            <li>Alkalosis (each 0.1 pH rise → K drops ~0.3 mEq/L)</li>
+            <li>Insulin excess</li>
+            <li>β₂-agonist excess (salbutamol!)</li>
+            <li>Hypokalemic periodic paralysis</li>
+          </ul>
+        </div>
+        <div class="box">
+          <div class="box-title">True Depletion</div>
+          <ul>
+            <li>GI loss (diarrhea, vomiting, NG suction)</li>
+            <li>Loop / thiazide diuretics</li>
+            <li>Hyperaldosteronism</li>
+            <li>Renal tubular acidosis</li>
+            <li>Mg deficiency (renal K wasting)</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3>Replacement Guidelines</h3>
+      <div class="table-wrap">
+      <table>
+        <tr><th>K Level</th><th>Route</th><th>Rate / Dose</th><th>Monitor</th></tr>
+        <tr><td>3.0–3.5, asymptomatic</td><td>PO preferred</td><td>40–80 mEq/day in 2–4 doses</td><td>Repeat K in 4–6h</td></tr>
+        <tr><td>2.5–3.0</td><td>PO + IV</td><td>40–60 mEq PO; 10–20 mEq/h IV central</td><td>Cardiac monitor, repeat K q2–4h</td></tr>
+        <tr><td>&lt;2.5 or symptomatic</td><td>IV mandatory</td><td>10–20 mEq/h (max 40 mEq/h ICU only)</td><td>Continuous ECG, repeat K q1–2h</td></tr>
+      </table>
+      </div>
+
+      <div class="warn">
+        <div class="tip-label">⚠ IV Rate Limits</div>
+        Peripheral IV: max <strong>10 mEq/h</strong> (causes phlebitis at higher rates). Central line: up to <strong>20 mEq/h</strong> safely. 40 mEq/h only in life-threatening arrhythmia, continuous ECG monitoring, ICU setting.
+      </div>
+
+      <div class="id-prep">
+        <div class="tip-label">🇮🇩 Indonesian Preparations — Hypokalemia</div>
+        <ul>
+          <li><strong>KCl 7.46% injection</strong> — standard 25 mEq/25 mL ampoule (WAJIB diencerkan — MUST be diluted, NEVER give undiluted). Always mix into 100–250 mL NS or D5. <em>1 amp (25 mEq) in 250 mL NS at 10 mEq/h → run at 100 mL/h.</em></li>
+          <li><strong>KCl 14.9%</strong> — 50 mEq/10 mL vial. More concentrated; requires dilution into 500 mL. Risk of fatal error if given undiluted — NEVER push undiluted.</li>
+          <li><strong>Kalium Oral (Kalitake / KSR / K-Dur)</strong> — for mild depletion or maintenance. Kalitake 1 sachet = 5 mEq K. KSR tablet = 8 mEq K. Typical dose: 2–4 KSR tabs TID.</li>
+          <li><strong>Practical mix:</strong> 2 amp KCl 7.46% (50 mEq) in 500 mL NS → infuse at 50 mL/h → delivers 10 mEq/h via peripheral. Safe, easy to remember.</li>
+        </ul>
+      </div>
+
+      <div class="pearl">
+        <div class="tip-label">✓ Fix Magnesium First</div>
+        Hypomagnesemia causes persistent renal K wasting. If Mg is low, K replacement will be wasted. Always check and correct Mg simultaneously — or your K will not hold.
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ===== CALCIUM ===== -->
+<div id="tab-calcium" class="section">
+
+  <div class="card">
+    <div class="card-header open" onclick="toggleCard(this)">
+      <span class="badge badge-blue">REFERENCE</span>
+      <span class="card-title">Calcium — Total 8.5–10.5 mg/dL | Ionized 1.1–1.4 mmol/L</span>
+      <span class="chevron">▼</span>
+    </div>
+    <div class="card-body open">
+      <div class="formula">
+        Corrected Ca = Measured Ca + 0.8 × (4.0 − serum albumin g/dL)<br>
+        (Adds 0.8 mg/dL per 1 g/dL albumin below 4.0)<br><br>
+        ⚠ In critically ill or acid-base disturbance → use IONIZED Ca, not total Ca
+      </div>
+      <div class="info">
+        <div class="tip-label">Key Point</div>
+        Alkalosis increases protein binding of Ca → lowers ionized Ca (tetany despite normal total Ca). Acidosis decreases binding → raises ionized Ca. Always interpret Ca in the context of pH.
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header open" onclick="toggleCard(this)">
+      <span class="badge badge-red">HYPOCALCEMIA</span>
+      <span class="card-title">Clinical Features & IV Replacement</span>
+      <span class="chevron">▼</span>
+    </div>
+    <div class="card-body open">
+      <h3>Symptoms by Severity</h3>
+      <div class="table-wrap">
+      <table>
+        <tr><th>Mild</th><th>Moderate</th><th>Severe</th></tr>
+        <tr><td>Perioral numbness, paresthesias</td><td>Chvostek's sign (tap facial nerve → facial twitch)</td><td>Tetany, laryngospasm</td></tr>
+        <tr><td>Muscle cramps, twitching</td><td>Trousseau's sign (BP cuff → carpal spasm in 3 min)</td><td>Seizures, AMS</td></tr>
+        <tr><td>Anxiety, depression</td><td>QT prolongation on ECG</td><td>Cardiac arrest (VT/VF)</td></tr>
+      </table>
+      </div>
+
+      <h3>Common Causes in ER</h3>
+      <ul>
+        <li>Post-thyroidectomy or parathyroidectomy (PTH loss)</li>
+        <li><strong>Hypomagnesemia</strong> — blocks PTH secretion AND end-organ PTH response</li>
+        <li>Rhabdomyolysis, tumor lysis — Ca sequesters into damaged tissue</li>
+        <li>Massive transfusion — citrate chelates Ca</li>
+        <li>Pancreatitis — Ca saponification with fatty acids</li>
+        <li>Vitamin D deficiency — common in Indonesia, especially with CKD</li>
+        <li>Alkalosis — shifts Ca to protein-bound (non-ionized) fraction</li>
+        <li>Sepsis — cytokine-mediated impaired Ca regulation</li>
+      </ul>
+
+      <h3>IV Replacement</h3>
+      <div class="table-wrap">
+      <table>
+        <tr><th>Agent</th><th>Elemental Ca</th><th>Dose</th><th>Route</th></tr>
+        <tr><td>Ca Gluconate 10%</td><td>93 mg / 10 mL amp</td><td>1–2 g IV over 5–10 min (acute); 1–2 g/h infusion</td><td>Peripheral OK. Preferred.</td></tr>
+        <tr><td>Ca Chloride 10%</td><td>272 mg / 10 mL amp</td><td>1 g IV over 5–10 min</td><td>Central only (tissue necrosis if extravasates). Use in cardiac arrest.</td></tr>
+      </table>
+      </div>
+
+      <div class="warn">
+        <div class="tip-label">⚠ Rate Matters Critically</div>
+        Too rapid Ca infusion → bradycardia, heart block, cardiac arrest. Minimum slow push over 5 minutes. Always on cardiac monitor. If bradycardia develops → pause infusion immediately.
+      </div>
+
+      <div class="id-prep">
+        <div class="tip-label">🇮🇩 Indonesian Preparations — Hypocalcemia</div>
+        <ul>
+          <li><strong>Calcium Gluconate 10% (Calcii Gluconas)</strong> — standard 10 mL ampoule = 1 g = 93 mg elemental Ca. Give 1–2 amps (1–2 g) IV over 5–10 min. <em>1–2 g Ca Gluconate raises ionized Ca by ~0.1–0.2 mmol/L acutely.</em></li>
+          <li><strong>For infusion (maintenance):</strong> add 4–8 amps (4–8 g) Ca Gluconate into 500 mL D5 or NS → run at 50–100 mL/h → delivers 1–2 g/h. Recheck ionized Ca q4–6h.</li>
+          <li><strong>Oral supplementation:</strong> Calcium Carbonate (Ossoral, Caltrate) 500–1000 mg elemental Ca/day. Common in Indonesia. Give with meals for better absorption. Avoid if on Fe supplement simultaneously (reduces absorption of both).</li>
+          <li><strong>Calcitriol (Rocaltrol)</strong> — 0.25–0.5 mcg/day if vitamin D-dependent or hypoparathyroidism. Activate vitamin D3, doesn't require renal hydroxylation. Widely available at Indonesian hospitals.</li>
+        </ul>
+      </div>
+
+      <div class="pearl">
+        <div class="tip-label">✓ Treat Mg First</div>
+        If Ca replacement is not holding, check Mg. Hypomagnesemia causes both refractory hypocalcemia AND refractory hypokalemia. Fix Mg → Ca corrects.
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header" onclick="toggleCard(this)">
+      <span class="badge badge-orange">HYPERCALCEMIA</span>
+      <span class="card-title">Evaluation & Acute Management Protocol</span>
+      <span class="chevron">▼</span>
+    </div>
+    <div class="card-body">
+      <div class="sev-row">
+        <div class="sev-item"><div class="val" style="color:var(--yellow)">10.5–12</div><div class="label">Mild — Monitor</div></div>
+        <div class="sev-item"><div class="val" style="color:var(--orange)">12–14</div><div class="label">Moderate — Treat</div></div>
+        <div class="sev-item"><div class="val" style="color:var(--red)">&gt;14</div><div class="label">Severe — Urgent</div></div>
+      </div>
+
+      <h3>Classic Mnemonic: "Bones Stones Groans Psychic Moans"</h3>
+      <p style="color:var(--muted); font-size:12px; margin-bottom:10px">Bone pain → Renal stones/polyuria → GI (N/V, constipation) → Confusion, AMS → Depression, fatigue</p>
+
+      <h3>Management — In Order</h3>
+      <ol>
+        <li><strong>IV NS 200–500 mL/h</strong> — enhances renal Ca excretion. ALWAYS first. Target euvolemia, urine output &gt;100 mL/h.</li>
+        <li><strong>Loop diuretic (Furosemide 20–40 mg IV)</strong> — ONLY after hydration achieved. NOT first-line.</li>
+        <li><strong>Bisphosphonates</strong> — Zoledronic acid 4 mg IV over 15–30 min OR Pamidronate 60–90 mg over 2–4h. Onset 24–48h. For malignancy.</li>
+        <li><strong>Calcitonin 4–8 IU/kg IM/SC q6–12h</strong> — fastest onset (4–6h), but tachyphylaxis at 48h. Bridge while bisphosphonate loads.</li>
+        <li><strong>Glucocorticoids</strong> — Dexamethasone 4 mg IV q6h for granulomatous disease (sarcoid, lymphoma — Vit D mediated).</li>
+        <li><strong>Dialysis</strong> — refractory or renal failure.</li>
+      </ol>
+
+      <div class="id-prep">
+        <div class="tip-label">🇮🇩 Indonesian Preparations — Hypercalcemia</div>
+        <ul>
+          <li><strong>NaCl 0.9%</strong> — run at 200–300 mL/h. Critical first step. Monitor for fluid overload in CHF patients.</li>
+          <li><strong>Furosemide (Lasix) 40 mg IV</strong> — only after adequate hydration. Available as 10 mg/mL, 4 mL amp (40 mg).</li>
+          <li><strong>Zoledronic Acid (Zometa 4 mg)</strong> — available at most RS type B/A. Dilute in 100 mL NS, infuse over 15–30 min. <em>One dose typically lowers Ca by 2–3 mg/dL over 3–7 days.</em></li>
+          <li><strong>Pamidronate (Aredia 30/60/90 mg)</strong> — alternative to zoledronic acid if cheaper. 90 mg over 4h. Similar effect.</li>
+          <li><strong>Calcitonin (Miacalcin / Elcatonin)</strong> — 4 IU/kg SC/IM q12h. Fastest-acting bisphosphonate bridge. Available at larger hospitals. <em>Lowers Ca by 1–2 mg/dL within 4–6h, effect fades after 48h (tachyphylaxis).</em></li>
+        </ul>
+      </div>
+
+      <div class="warn">
+        <div class="tip-label">⚠ Classic ER Error</div>
+        Giving furosemide BEFORE fluids. Hypercalcemia itself causes nephrogenic DI → patient is already volume-depleted. Furosemide first → worsens volume depletion → worsens hypercalcemia. Hydrate first, always.
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ===== MAGNESIUM ===== -->
+<div id="tab-magnesium" class="section">
+
+  <div class="card">
+    <div class="card-header open" onclick="toggleCard(this)">
+      <span class="badge badge-blue">REFERENCE</span>
+      <span class="card-title">Magnesium — Normal 1.7–2.2 mg/dL (0.7–0.9 mmol/L)</span>
+      <span class="chevron">▼</span>
+    </div>
+    <div class="card-body open">
+      <div class="info">
+        <div class="tip-label">The Underappreciated Electrolyte</div>
+        Mg is a cofactor for Na-K-ATPase, PTH secretion, and transmembrane K/Ca transport. <strong>Hypomagnesemia is the hidden cause of refractory hypokalemia and refractory hypocalcemia.</strong> Always check Mg when K or Ca don't correct as expected.
+      </div>
+      <div class="sev-row">
+        <div class="sev-item"><div class="val" style="color:var(--red)">&lt;1.0</div><div class="label">Severe Hypo</div></div>
+        <div class="sev-item"><div class="val" style="color:var(--orange)">1.0–1.5</div><div class="label">Moderate</div></div>
+        <div class="sev-item"><div class="val" style="color:var(--yellow)">1.5–1.7</div><div class="label">Mild Hypo</div></div>
+        <div class="sev-item"><div class="val" style="color:var(--green)">1.7–2.2</div><div class="label">Normal</div></div>
+        <div class="sev-item"><div class="val" style="color:var(--orange)">4–6</div><div class="label">Mod Hyper</div></div>
+        <div class="sev-item"><div class="val" style="color:var(--red)">&gt;7</div><div class="label">Severe Hyper</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header open" onclick="toggleCard(this)">
+      <span class="badge badge-orange">HYPOMAGNESEMIA</span>
+      <span class="card-title">Risk Factors, Features & Replacement</span>
+      <span class="chevron">▼</span>
+    </div>
+    <div class="card-body open">
+      <h3>High-Risk Patients in Indonesia</h3>
+      <ul>
+        <li>Alcoholism and malnutrition (common in urban poor)</li>
+        <li>Long-term PPI use (omeprazole — very common in Indonesia)</li>
+        <li>Chronic diarrhea, post-bariatric surgery</li>
+        <li>DKA treatment (insulin drives Mg into cells)</li>
+        <li>Loop diuretics (furosemide), aminoglycosides, cisplatin</li>
+        <li>Pre-eclampsia/eclampsia patients receiving MgSO₄</li>
+      </ul>
+
+      <h3>Symptoms</h3>
+      <div class="grid2">
+        <div class="box">
+          <div class="box-title">Neuromuscular</div>
+          <ul>
+            <li>Weakness, tremor</li>
+            <li>Tetany, positive Chvostek's/Trousseau's</li>
+            <li>Confusion, seizures</li>
+          </ul>
+        </div>
+        <div class="box">
+          <div class="box-title">Cardiac</div>
+          <ul>
+            <li><strong>Torsades de pointes</strong></li>
+            <li>QT prolongation</li>
+            <li>Atrial fibrillation, VT</li>
+            <li>Refractory arrhythmias</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3>Replacement Protocol</h3>
+      <div class="table-wrap">
+      <table>
+        <tr><th>Severity</th><th>Dose</th><th>Rate</th><th>Notes</th></tr>
+        <tr><td>Torsades / Life-threat</td><td>MgSO₄ 2 g (8 mmol)</td><td>IV over 5–15 min</td><td>Can repeat ×1; cardiac monitor mandatory</td></tr>
+        <tr><td>Symptomatic, severe (&lt;1.0)</td><td>MgSO₄ 4–8 g</td><td>IV over 4–6h</td><td>Recheck q4–6h; repeat as needed</td></tr>
+        <tr><td>Moderate (1.0–1.5)</td><td>MgSO₄ 2–4 g</td><td>IV over 2–4h or PO</td><td>PO Mg oxide/gluconate if GI intact</td></tr>
+        <tr><td>Mild, asymptomatic</td><td>PO Mg oxide 400 mg TID</td><td>Oral</td><td>GI side effect: diarrhea limits dose</td></tr>
+      </table>
+      </div>
+
+      <div class="id-prep">
+        <div class="tip-label">🇮🇩 Indonesian Preparations — Hypomagnesemia</div>
+        <ul>
+          <li><strong>MgSO₄ 20% (Magnesium Sulfat)</strong> — 4 mL amp = 800 mg = ~3.3 mmol Mg. Most commonly used in Indonesian ER. For 2 g IV: give 2.5 amps (10 mL of 20%) diluted in 100 mL NS over 15 min for Torsades. <em>Each amp of MgSO₄ 20% (4 mL = 0.8 g = 3.3 mmol). For 4 g: use 5 amps in 250 mL NS over 4–6h.</em></li>
+          <li><strong>MgSO₄ 40% (50 mL vial)</strong> — 40 g/100 mL = 20 g/50 mL. Common in obstetrics for eclampsia. For 2 g: give 5 mL of 40% diluted in 100 mL NS.</li>
+          <li><strong>Oral Mg:</strong> Magnesium hydroxide (susu magnesia) or Magnesium oxide (Magnesia Usta) available OTC. 400–800 mg/day in divided doses. Main SE: diarrhea at high doses.</li>
+          <li><strong>Practical tip:</strong> MgSO₄ 20% — 1 g = 5 mL. So for 4g load → 20 mL of 20% in 250 mL NS, run over 4h = 67 mL/h.</li>
+        </ul>
+      </div>
+
+      <div class="warn">
+        <div class="tip-label">⚠ Concentration Alert</div>
+        MgSO₄ 20% (0.8 mmol/mL) vs MgSO₄ 40% (1.6 mmol/mL) — always check the vial concentration before calculating dose. 10× errors can occur if concentrations are confused.
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header" onclick="toggleCard(this)">
+      <span class="badge badge-red">HYPERMAGNESEMIA</span>
+      <span class="card-title">Recognition & Emergency Management</span>
+      <span class="chevron">▼</span>
+    </div>
+    <div class="card-body">
+      <h3>Progressive Clinical Stages</h3>
+      <div class="table-wrap">
+      <table>
+        <tr><th>Level (mg/dL)</th><th>Clinical Feature</th></tr>
+        <tr><td>4–6</td><td>Nausea, flushing, hypotension, bradycardia</td></tr>
+        <tr><td>7–10</td><td><strong>Loss of deep tendon reflexes</strong> — patellar reflex first. KEY monitoring sign. Do NOT give more Mg.</td></tr>
+        <tr><td>10–13</td><td>Respiratory paralysis, somnolence — prepare airway</td></tr>
+        <tr><td>&gt;15</td><td>Complete AV block, cardiac arrest</td></tr>
+      </table>
+      </div>
+
+      <h3>Management Protocol</h3>
+      <ol>
+        <li><strong>Stop all Mg sources immediately</strong> (laxatives, antacids, MgSO₄ infusions)</li>
+        <li><strong>Ca Gluconate 10% 1–2 g IV</strong> over 10 min — antagonizes Mg membrane effects (temporary bridge)</li>
+        <li><strong>IV NS + Furosemide</strong> — promotes renal Mg excretion (if renal function intact)</li>
+        <li><strong>Hemodialysis</strong> — renal failure or refractory severe hyperMg</li>
+        <li><strong>Ventilatory support</strong> — if respiratory depression develops</li>
+      </ol>
+      <div class="pearl">
+        <div class="tip-label">✓ DTR Monitoring — Non-Negotiable</div>
+        In any MgSO₄ infusion (eclampsia, hypomagnesemia treatment): check patellar reflex BEFORE every dose or every 1–2h. Loss of DTR = imminent respiratory arrest. Stop Mg, give Ca gluconate.
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ===== PHOSPHATE ===== -->
+<div id="tab-phosphate" class="section">
+
+  <div class="card">
+    <div class="card-header open" onclick="toggleCard(this)">
+      <span class="badge badge-blue">REFERENCE</span>
+      <span class="card-title">Phosphate — Normal 2.5–4.5 mg/dL (0.8–1.45 mmol/L)</span>
+      <span class="chevron">▼</span>
+    </div>
+    <div class="card-body open">
+      <div class="info">
+        <div class="tip-label">Why Phosphate Matters</div>
+        PO₄ is essential for ATP synthesis and 2,3-DPG (which governs O₂ release from hemoglobin). Severe hypophosphatemia simultaneously impairs cellular energy AND oxygen delivery. Diaphragm weakness → respiratory failure. Cardiac muscle weakness → heart failure.
+      </div>
+      <div class="sev-row">
+        <div class="sev-item"><div class="val" style="color:var(--red)">&lt;1.0</div><div class="label">Severe</div></div>
+        <div class="sev-item"><div class="val" style="color:var(--orange)">1.0–2.0</div><div class="label">Moderate</div></div>
+        <div class="sev-item"><div class="val" style="color:var(--yellow)">2.0–2.5</div><div class="label">Mild</div></div>
+        <div class="sev-item"><div class="val" style="color:var(--green)">2.5–4.5</div><div class="label">Normal</div></div>
+        <div class="sev-item"><div class="val" style="color:var(--orange)">&gt;4.5</div><div class="label">Hyperphosphatemia</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header open" onclick="toggleCard(this)">
+      <span class="badge badge-orange">HYPOPHOSPHATEMIA</span>
+      <span class="card-title">High-Risk Scenarios, Features & Replacement</span>
+      <span class="chevron">▼</span>
+    </div>
+    <div class="card-body open">
+      <h3>High-Risk ER Scenarios</h3>
+      <ul>
+        <li><strong>Refeeding syndrome</strong> — malnourished patients starting nutrition (insulin shifts PO₄ into cells rapidly)</li>
+        <li><strong>DKA treatment</strong> — insulin + fluids → intracellular shift + osmotic diuresis</li>
+        <li><strong>Alcoholism</strong> — poor intake + vomiting + respiratory alkalosis</li>
+        <li><strong>Antacid overuse</strong> — Al/Mg hydroxide binds PO₄ in gut (common in Indonesia with widespread PO antacid use)</li>
+        <li><strong>Respiratory alkalosis</strong> — hyperventilation drives PO₄ into cells</li>
+        <li><strong>Severe sepsis / burns</strong> — high catecholamine-driven cellular uptake</li>
+      </ul>
+
+      <h3>Severity & Clinical Features</h3>
+      <div class="table-wrap">
+      <table>
+        <tr><th>Level (mg/dL)</th><th>Clinical Features</th></tr>
+        <tr><td>2.0–2.5</td><td>Usually asymptomatic; oral replacement sufficient</td></tr>
+        <tr><td>1.0–2.0</td><td>Muscle weakness, bone pain, fatigue, irritability</td></tr>
+        <tr><td>&lt;1.0</td><td>Hemolytic anemia, respiratory failure (diaphragm weakness!), rhabdomyolysis, encephalopathy, heart failure</td></tr>
+      </table>
+      </div>
+
+      <h3>Replacement Protocol</h3>
+      <div class="table-wrap">
+      <table>
+        <tr><th>Severity</th><th>Route</th><th>Dose</th></tr>
+        <tr><td>Mild (2.0–2.5), asymptomatic</td><td>PO</td><td>Na/K phosphate 1–2 g/day in divided doses</td></tr>
+        <tr><td>Moderate (1.0–2.0)</td><td>PO or IV</td><td>0.2–0.5 mmol/kg IV over 6h; or PO supplement</td></tr>
+        <tr><td>Severe (&lt;1.0) or symptomatic</td><td>IV mandatory</td><td>0.5 mmol/kg IV over 6h; recheck q4–6h</td></tr>
+      </table>
+      </div>
+
+      <div class="id-prep">
+        <div class="tip-label">🇮🇩 Indonesian Preparations — Hypophosphatemia</div>
+        <ul>
+          <li><strong>IV Phosphate</strong> — less commonly stocked; available as Sodium Phosphate or Potassium Phosphate vials at larger teaching hospitals. 0.5 mmol/kg in 60 kg patient = 30 mmol → dilute in 250 mL NS over 6h. <em>Approximate effect: ~0.5–1 mg/dL rise per 0.5 mmol/kg replacement.</em></li>
+          <li><strong>Oral supplementation:</strong> Kalium Fosfat (K-Phos) or Sodium Phosphate sachets — not widely available OTC. Alternative: <strong>susu sapi / susu formula</strong> — 1 cup (250 mL) milk = ~200 mg phosphate (~6.5 mmol). Practical for mild depletion in cooperative patients.</li>
+          <li><strong>If IV unavailable:</strong> For mild-moderate, use crushed oral tablets dissolved in water or NGT. Monitor Ca closely (IV phosphate can precipitate hypocalcemia).</li>
+        </ul>
+      </div>
+
+      <div class="warn">
+        <div class="tip-label">⚠ IV Phosphate in Renal Failure</div>
+        In AKI/CKD, IV phosphate causes Ca-PO₄ precipitation in tissues and kidneys. Use at 50% of usual dose, recheck q2–4h, monitor Ca-PO₄ product (target &lt;55 mg²/dL²).
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header" onclick="toggleCard(this)">
+      <span class="badge badge-yellow">HYPERPHOSPHATEMIA</span>
+      <span class="card-title">Recognition & Management</span>
+      <span class="chevron">▼</span>
+    </div>
+    <div class="card-body">
+      <p><strong>Common causes:</strong> CKD/ESRD, hypoparathyroidism, tumor lysis syndrome, rhabdomyolysis, excessive PO₄ intake</p>
+      <p><strong>Clinical risk:</strong> Ca-phosphate precipitation → vascular calcification, nephrocalcinosis, hypocalcemia (reciprocal)</p>
+      <h3>Acute Management</h3>
+      <ul>
+        <li>NS diuresis if acute and renal function intact</li>
+        <li>Phosphate binders with meals (Ca carbonate, sevelamer) — reduces GI absorption</li>
+        <li>Hemodialysis — definitive in ESRD or severely symptomatic</li>
+        <li>Treat underlying: tumor lysis → rasburicase + IV hydration</li>
+      </ul>
+    </div>
+  </div>
+
+</div>
+
+<!-- ===== CALCULATORS ===== -->
+<div id="tab-calcs" class="section">
+
+  <div class="calc-box">
+    <div class="calc-title">🧮 Corrected Sodium — Hyperglycemia</div>
+    <div class="calc-field"><label>Measured Na (mEq/L)</label><input type="number" id="measNa" placeholder="e.g. 128" inputmode="decimal"></div>
+    <div class="calc-field"><label>Serum Glucose (mg/dL)</label><input type="number" id="glucose" placeholder="e.g. 450" inputmode="decimal"></div>
+    <button class="calc-btn" onclick="calcCorrNa()">Calculate ▶</button>
+    <div class="calc-result" id="corrNaResult"></div>
+  </div>
+
+  <div class="calc-box">
+    <div class="calc-title">🧮 Corrected Calcium — Hypoalbuminemia</div>
+    <div class="calc-field"><label>Measured Total Ca (mg/dL)</label><input type="number" id="measCa" placeholder="e.g. 7.8" inputmode="decimal"></div>
+    <div class="calc-field"><label>Serum Albumin (g/dL)</label><input type="number" id="albumin" placeholder="e.g. 2.5" inputmode="decimal"></div>
+    <button class="calc-btn" onclick="calcCorrCa()">Calculate ▶</button>
+    <div class="calc-result" id="corrCaResult"></div>
+  </div>
+
+  <div class="calc-box">
+    <div class="calc-title">🧮 Free Water Deficit — Hypernatremia</div>
+    <div class="calc-field"><label>Current Na (mEq/L)</label><input type="number" id="currNa" placeholder="e.g. 162" inputmode="decimal"></div>
+    <div class="calc-field"><label>Target Na (mEq/L)</label><input type="number" id="targNa" placeholder="e.g. 145" inputmode="decimal"></div>
+    <div class="calc-field"><label>Weight (kg)</label><input type="number" id="weightNa" placeholder="e.g. 65" inputmode="decimal"></div>
+    <div class="calc-field">
+      <label>Patient Type</label>
+      <select id="sexNa">
+        <option value="0.6">Adult Male (TBW = 0.6 × wt)</option>
+        <option value="0.5">Adult Female (TBW = 0.5 × wt)</option>
+        <option value="0.45">Elderly (TBW = 0.45 × wt)</option>
+      </select>
+    </div>
+    <button class="calc-btn" onclick="calcFWD()">Calculate ▶</button>
+    <div class="calc-result" id="fwdResult"></div>
+  </div>
+
+  <div class="calc-box">
+    <div class="calc-title">🧮 Adrogue-Madias — ΔNa per Liter Infusate</div>
+    <div class="calc-field"><label>Serum Na (mEq/L)</label><input type="number" id="amNa" placeholder="e.g. 120" inputmode="decimal"></div>
+    <div class="calc-field"><label>Weight (kg)</label><input type="number" id="amWeight" placeholder="e.g. 70" inputmode="decimal"></div>
+    <div class="calc-field">
+      <label>Patient Type</label>
+      <select id="amSex">
+        <option value="0.6">Adult Male</option>
+        <option value="0.5">Adult Female</option>
+        <option value="0.45">Elderly</option>
+      </select>
+    </div>
+    <div class="calc-field">
+      <label>Infusate</label>
+      <select id="amFluid">
+        <option value="513">3% NaCl (513 mEq/L)</option>
+        <option value="308">1.5% NaCl (308 mEq/L)</option>
+        <option value="154">NS 0.9% (154 mEq/L)</option>
+        <option value="77">HalfNS 0.45% (77 mEq/L)</option>
+        <option value="0">D5W (0 mEq/L)</option>
+      </select>
+    </div>
+    <button class="calc-btn" onclick="calcAdrogue()">Calculate ▶</button>
+    <div class="calc-result" id="adrogueResult"></div>
+  </div>
+
+  <div class="calc-box">
+    <div class="calc-title">🧮 Potassium Deficit Estimator</div>
+    <div class="calc-field"><label>Current K (mEq/L)</label><input type="number" id="currK" placeholder="e.g. 2.8" step="0.1" inputmode="decimal"></div>
+    <div class="calc-field"><label>Weight (kg)</label><input type="number" id="currKwt" placeholder="e.g. 60" inputmode="decimal"></div>
+    <button class="calc-btn" onclick="calcKrep()">Estimate Deficit ▶</button>
+    <div class="calc-result" id="kRepResult"></div>
+  </div>
+
+  <div class="calc-box">
+    <div class="calc-title">🧮 MgSO₄ Dose Calculator (Indonesia)</div>
+    <div class="calc-field"><label>Dose needed (g)</label><input type="number" id="mgDose" placeholder="e.g. 2 or 4" inputmode="decimal"></div>
+    <div class="calc-field">
+      <label>Available formulation</label>
+      <select id="mgConc">
+        <option value="20">MgSO₄ 20% (200 mg/mL = 0.81 mmol/mL)</option>
+        <option value="40">MgSO₄ 40% (400 mg/mL = 1.62 mmol/mL)</option>
+      </select>
+    </div>
+    <button class="calc-btn" onclick="calcMgDose()">Calculate Volume ▶</button>
+    <div class="calc-result" id="mgDoseResult"></div>
+  </div>
+
+</div>
+
+<!-- ===== MONITORING ===== -->
+<div id="tab-monitoring" class="section">
+
+  <div class="card">
+    <div class="card-header open" onclick="toggleCard(this)">
+      <span class="badge badge-cyan">PROTOCOL</span>
+      <span class="card-title">Monitoring Framework by Electrolyte</span>
+      <span class="chevron">▼</span>
+    </div>
+    <div class="card-body open">
+      <div class="table-wrap">
+      <table>
+        <tr><th>Electrolyte</th><th>Recheck</th><th>Monitor</th><th>Stop/Adjust Trigger</th></tr>
+        <tr><td>Na (correction)</td><td>q2h active; q4h stable</td><td>Serum Na, UO, neuro status</td><td>Rise &gt;2 mEq/L in 2h or &gt;8 mEq/L in 24h → STOP</td></tr>
+        <tr><td>K (hypo, IV)</td><td>q1–2h IV; q4h PO</td><td>Continuous ECG, serum K, UO</td><td>K &gt;4.0 → slow; K &gt;5.0 → stop IV</td></tr>
+        <tr><td>K (hyper, treatment)</td><td>q1h until K &lt;5.5; then q4h</td><td>Continuous ECG, serial K, glucose post-insulin</td><td>Watch hypoglycemia 30–60 min post insulin</td></tr>
+        <tr><td>Ca (hypo, IV)</td><td>q2–4h</td><td>ECG (QT interval), ionized Ca, clinical symptoms</td><td>QT normalizes, symptoms resolve</td></tr>
+        <tr><td>Mg (replacement)</td><td>q4–6h</td><td>DTRs, respiratory rate, serum Mg</td><td><strong>Loss of patellar reflex → STOP Mg immediately</strong></td></tr>
+        <tr><td>Mg (hyperMg)</td><td>q2h</td><td>DTRs, RR, SpO₂, ECG</td><td>RR &lt;12 or loss of DTR → Ca gluconate + ventilator</td></tr>
+        <tr><td>PO₄ (IV)</td><td>q4–6h</td><td>Serum PO₄, Ca, creatinine</td><td>PO₄ &gt;4.5 or Ca-PO₄ &gt;55 → slow/stop</td></tr>
+      </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header open" onclick="toggleCard(this)">
+      <span class="badge badge-purple">ECG</span>
+      <span class="card-title">ECG-Based Electrolyte Cheat Sheet</span>
+      <span class="chevron">▼</span>
+    </div>
+    <div class="card-body open">
+      <div class="table-wrap">
+      <table>
+        <tr><th>ECG Finding</th><th>Electrolyte Suspect</th><th>Action</th></tr>
+        <tr><td>Peaked T waves (tall, narrow)</td><td>Hyperkalemia</td><td>Check K STAT, Ca gluconate ready</td></tr>
+        <tr><td>Prolonged QT</td><td>HypoCa, hypoMg, hypoK</td><td>Measure Ca, Mg, K together</td></tr>
+        <tr><td>Shortened QT</td><td>Hypercalcemia</td><td>Check corrected Ca</td></tr>
+        <tr><td>Flattened T + prominent U wave</td><td>Hypokalemia</td><td>Check K and Mg</td></tr>
+        <tr><td>Wide QRS / sine wave</td><td>Severe hyperkalemia</td><td>Immediate Ca gluconate + treat</td></tr>
+        <tr><td>Torsades de pointes</td><td>HypoMg, hypoK, long QT</td><td>MgSO₄ 2g IV over 5–15 min</td></tr>
+        <tr><td>PR prolongation + wide QRS</td><td>Severe hyperkalemia</td><td>Pre-arrest — act now</td></tr>
+        <tr><td>Delta wave / short PR (WPW-like)</td><td>HypoMg (rare)</td><td>Mg + electrophysiology consult</td></tr>
+      </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header" onclick="toggleCard(this)">
+      <span class="badge badge-yellow">POST-TREATMENT</span>
+      <span class="card-title">Hypoglycemia Watch After Hyperkalemia Treatment</span>
+      <span class="chevron">▼</span>
+    </div>
+    <div class="card-body">
+      <div class="warn">
+        <div class="tip-label">⚠ Insulin-Induced Hypoglycemia</div>
+        After giving Regular Insulin 10 IU + dextrose for hyperkalemia: check glucose at 30 min and 60 min. Glucose can drop precipitously even with dextrose co-administration, especially in patients with poor oral intake.
+      </div>
+      <ul>
+        <li>If glucose &lt;70 at 30 min: give additional D40% 2 amps IV (20 g glucose)</li>
+        <li>Continue checking glucose q30–60 min × 4h post insulin</li>
+        <li>Alert nursing staff to observe for diaphoresis, confusion</li>
+      </ul>
+    </div>
+  </div>
+
+</div>
+
+<!-- ===== PEARLS & PITFALLS ===== -->
+<div id="tab-pearls" class="section">
+
+  <div class="card">
+    <div class="card-header open" onclick="toggleCard(this)">
+      <span class="badge badge-green">PEARLS</span>
+      <span class="card-title">High-Yield Clinical Pearls</span>
+      <span class="chevron">▼</span>
+    </div>
+    <div class="card-body open">
+      <div class="pearl"><div class="tip-label">✓ Pearl 1 — Mg Before K (and Ca)</div>Hypomagnesemia causes renal K wasting AND blocks PTH → causes both refractory hypokalemia AND hypocalcemia. Fix Mg first. If K doesn't respond to replacement after 1–2 doses, think Mg deficiency immediately.</div>
+      <div class="pearl"><div class="tip-label">✓ Pearl 2 — Acute vs Chronic Hyponatremia</div>Duration determines correction speed. Acute (&lt;48h) → faster correction acceptable (up to 1–2 mEq/h). Chronic (≥48h or unknown) → max 8 mEq/L in 24h. Unknown onset = <strong>assume chronic</strong>. Never guess wrong on this.</div>
+      <div class="pearl"><div class="tip-label">✓ Pearl 3 — Calcium in Hyperkalemia is NOT Lowering K</div>Ca gluconate buys 30–60 minutes of cardiac membrane stabilization only. It does NOT shift or remove K. You MUST use a shifting agent (insulin ± salbutamol) AND a removal agent simultaneously. Don't watch the Ca work and wait.</div>
+      <div class="pearl"><div class="tip-label">✓ Pearl 4 — Pseudohyponatremia</div>If patient looks well, serum is lipemic, or has myeloma/pancreatitis → check serum osmolality. Measured Na can be falsely low with severe hyperlipidemia or hyperproteinemia. If osmolality is normal (280–295) → lab artifact, not real hyponatremia.</div>
+      <div class="pearl"><div class="tip-label">✓ Pearl 5 — DTRs Monitor MgSO₄ Toxicity</div>In any MgSO₄ infusion: check patellar reflex before each dose or every 1–2h. Absent DTR precedes respiratory depression by minutes. If reflex is gone — stop Mg immediately, give Ca gluconate 1–2 g IV stat.</div>
+      <div class="pearl"><div class="tip-label">✓ Pearl 6 — Furosemide AFTER Fluids in Hypercalcemia</div>Furosemide before adequate hydration worsens hypercalcemia (volume depletion reduces renal Ca excretion). Hydrate 1–2 L NS first. Furosemide second. This is a classic ER error in Indonesia.</div>
+      <div class="pearl"><div class="tip-label">✓ Pearl 7 — Refeeding Syndrome</div>Malnourished patients starting enteral/parenteral nutrition → watch for severe hypophosphatemia + hypomagnesemia + hypokalemia within 24–72h. Check baseline PO₄, Mg, K and supplement before starting nutrition. Reduce initial caloric load to &lt;50% of target in first 24h.</div>
+      <div class="pearl"><div class="tip-label">✓ Pearl 8 — DKA Hides K Depletion</div>Total body K is severely depleted in DKA despite normal or elevated serum K (acidosis shifts K extracellularly; insulin/fluid not yet given). Once you give insulin and fluid, serum K drops fast. Replace K early in DKA — before K falls below 3.5. Check K every 1–2h.</div>
+      <div class="pearl"><div class="tip-label">✓ Pearl 9 — Alkalosis Causes Multiple Electrolyte Issues</div>Metabolic alkalosis (from vomiting, NG suction, furosemide overuse) simultaneously causes hypokalemia (renal K wasting), hypocalcemia (shifts Ca to protein-bound form), and hypomagnesemia. Treat the alkalosis, not just the individual electrolytes.</div>
+      <div class="pearl"><div class="tip-label">✓ Pearl 10 — Glucose Corrected Na in DKA</div>In DKA, high glucose draws water out of cells → dilutes Na. Measured Na may be normal or low despite total-body sodium being normal. Use the corrected Na formula (+2.4 per 100 mg/dL glucose above normal) to get true picture before deciding to treat.</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header open" onclick="toggleCard(this)">
+      <span class="badge badge-red">PITFALLS</span>
+      <span class="card-title">Common ER Errors — Never Make These</span>
+      <span class="chevron">▼</span>
+    </div>
+    <div class="card-body open">
+      <div class="warn"><div class="tip-label">⚠ Pit 1 — Correcting Chronic Hyponatremia Too Fast</div>Osmotic demyelination syndrome (ODS) / central pontine myelinolysis is irreversible. Locked-in syndrome or death. Set alarms to recheck Na at 2–4h intervals. If correcting too fast: stop infusion, give D5W or DDAVP 2 mcg IV to slow the rise.</div>
+      <div class="warn"><div class="tip-label">⚠ Pit 2 — Not Repeating ECG After Hyperkalemia Treatment</div>ECG changes may persist even as K starts to normalize. Peaked T waves may remain for hours. Always recheck ECG after Ca gluconate AND after shifting agents. One ECG is not enough — track the trend.</div>
+      <div class="warn"><div class="tip-label">⚠ Pit 3 — Trusting Serum K in Acidosis</div>Acidosis elevates serum K by ~0.6 mEq/L per 0.1 pH unit decrease. A serum K of 4.5 in a patient with pH 7.0 is actually severely hypokalemic (true K ~1.5 mEq/L body estimate). They will crash post-treatment when pH corrects and K shifts intracellularly.</div>
+      <div class="warn"><div class="tip-label">⚠ Pit 4 — CaCl₂ Peripherally</div>Calcium chloride 10% is 3× more concentrated in elemental Ca than gluconate. Extravasation causes severe tissue necrosis. Only give CaCl₂ via central line, or in cardiac arrest when necrosis risk is irrelevant. Default to gluconate peripherally — always.</div>
+      <div class="warn"><div class="tip-label">⚠ Pit 5 — IV Phosphate in Renal Failure</div>Phosphate replacement in AKI/CKD risks precipitating Ca-PO₄ crystals in kidneys and vasculature. Halve the dose, recheck q2–4h. Monitor Ca-PO₄ product (&lt;55 mg²/dL²).</div>
+      <div class="warn"><div class="tip-label">⚠ Pit 6 — Ignoring Ongoing Losses</div>Your calculated deficit assumes no ongoing loss. Patients with diarrhea, NG suction, fistulas, or polyuria lose electrolytes continuously. Replace the deficit PLUS ongoing losses. Otherwise you will never catch up.</div>
+      <div class="warn"><div class="tip-label">⚠ Pit 7 — Adrenal Crisis as Hyponatremia</div>Hyponatremia + hyperkalemia + hypotension + hypovolemia in a sick patient = Addison's crisis until proven otherwise. Give hydrocortisone 100 mg IV empirically if clinically suspicious — before labs return. Waiting for cortisol result in crisis can be fatal.</div>
+      <div class="warn"><div class="tip-label">⚠ Pit 8 — Undiluted KCl IV Push</div>In Indonesia: KCl ampoules (7.46% or 14.9%) must NEVER be given undiluted or as IV push. Fatal arrhythmia within seconds. ALWAYS dilute into 250–500 mL NS. Label clearly. Keep concentrated KCl out of ward access.</div>
+    </div>
+  </div>
+
+</div>
+
+</div><!-- end content -->
+
+<!-- ===== QUIZ DATA & ENGINE ===== -->
+<script>
+const QUIZ_DATA = [
+  // SODIUM
+  { cat: "Sodium", q: "A patient presents with seizure and Na 118 mEq/L (unknown duration). What is your FIRST intervention?", opts: ["Restrict fluids to 1 L/day", "3% NaCl 100–150 mL IV bolus over 10–20 min", "Normal saline 500 mL fast infusion", "DDAVP 2 mcg IV"], ans: 1, exp: "Acute symptomatic hyponatremia (seizure/coma) requires immediate 3% NaCl 100–150 mL IV bolus to raise Na by 4–6 mEq/L and abort the seizure. Duration unknown means treat as chronic for correction rate after the acute episode." },
+  { cat: "Sodium", q: "Serum Na 128, osmolality 290, patient appears well with turbid serum and known myeloma. What is this?", opts: ["True hypotonic hyponatremia — treat with 3% NaCl", "Pseudohyponatremia (isotonic) — lab artifact, no treatment needed", "SIADH — fluid restrict", "Adrenal insufficiency — give steroids"], ans: 1, exp: "Serum osmolality 280–295 with low Na = isotonic (pseudo)hyponatremia. Caused by severe hyperlipidemia or hyperproteinemia (like myeloma). This is a lab artifact — the true serum sodium is normal. No sodium correction needed." },
+  { cat: "Sodium", q: "What is the maximum safe sodium correction rate for chronic hyponatremia in 24 hours?", opts: ["4 mEq/L per 24h", "8–10 mEq/L per 24h", "12–15 mEq/L per 24h", "20 mEq/L per 24h"], ans: 1, exp: "Maximum 8–10 mEq/L per 24h for chronic hyponatremia to prevent osmotic demyelination syndrome (ODS/central pontine myelinolysis). For high-risk patients (alcoholism, malnutrition, liver disease, Na <105), even more cautious: 6–8 mEq/L per 24h." },
+  { cat: "Sodium", q: "Hypernatremia Na 168 in a stable patient. What fluid should you use for free water replacement?", opts: ["Normal saline 0.9%", "3% NaCl", "D5W or HalfNS 0.45%", "Ringer Lactate"], ans: 2, exp: "Free water deficit in hypernatremia is corrected with free water — D5W (acts as pure free water after glucose is metabolized) or HalfNS 0.45%. Normal saline would worsen hypernatremia. Rate: max 0.5 mEq/L per hour, 10–12 mEq/L per 24h to avoid cerebral edema." },
+  { cat: "Sodium", q: "In Indonesia, you need to give 3% NaCl bolus for acute symptomatic hyponatremia. How much Na (mEq) is in 100 mL of 3% NaCl?", opts: ["77 mEq", "154 mEq", "51.3 mEq", "308 mEq"], ans: 2, exp: "3% NaCl contains 513 mEq/L of Na. Per 100 mL: 51.3 mEq. This amount typically raises Na by ~1.5–2 mEq/L in a 60 kg patient — enough to abort acute seizure without overshooting." },
+  // POTASSIUM
+  { cat: "Potassium", q: "K = 7.2, ECG shows wide QRS and sine-wave pattern. What is your FIRST action?", opts: ["Furosemide 80 mg IV", "Calcium gluconate 10% 1–2 g IV over 5–10 min", "Regular insulin 10 U IV", "Kayexalate 30 g PO"], ans: 1, exp: "ECG changes with K >7 = pre-arrest. First priority is cardiac membrane stabilization with Calcium Gluconate 10% 1–2 g IV over 5–10 min. This buys 30–60 minutes. Then add shifting agents (insulin+glucose, salbutamol) and removal agents simultaneously." },
+  { cat: "Potassium", q: "After giving Ca gluconate for hyperkalemia, K is still 6.8. What does the Ca gluconate do to serum K?", opts: ["It lowers K by ~1 mEq/L", "It shifts K into cells", "It does NOT lower K — it only protects the cardiac membrane", "It promotes renal K excretion"], ans: 2, exp: "Calcium gluconate DOES NOT lower serum K at all. It only temporarily stabilizes cardiac membrane excitability for 30–60 minutes. You must add a shifting agent (insulin+glucose/salbutamol) to lower K and a removal agent (furosemide/kayexalate/dialysis) to eliminate K from the body." },
+  { cat: "Potassium", q: "In Indonesia, you need to mix KCl for IV replacement. KCl 7.46% ampoule is 25 mEq/25 mL. To give 10 mEq/h via peripheral, you mix 2 amps (50 mEq) in 500 mL NS. What rate do you set?", opts: ["50 mL/h", "100 mL/h", "25 mL/h", "200 mL/h"], ans: 1, exp: "2 amps (50 mEq) in 500 mL = 0.1 mEq/mL. Target 10 mEq/h: 10 mEq ÷ 0.1 mEq/mL = 100 mL/h. This delivers 10 mEq/h via peripheral, which is the maximum safe peripheral IV rate." },
+  { cat: "Potassium", q: "K = 2.3, patient has muscle weakness and ECG shows prominent U waves. Despite 3 doses of IV KCl, K only rises to 2.5. What is the MOST LIKELY reason?", opts: ["Using wrong K formulation", "Concomitant hypomagnesemia causing renal K wasting", "K redistribution from alkalosis", "Patient has Gitelman syndrome"], ans: 1, exp: "Refractory hypokalemia despite replacement is the classic presentation of hypomagnesemia. Mg deficiency causes Na-K-ATPase dysfunction and persistent renal K wasting. Check and correct Mg (MgSO₄ 2–4g IV) first — K will then respond to replacement." },
+  { cat: "Potassium", q: "What is the maximum safe IV KCl rate via peripheral line?", opts: ["20 mEq/h", "10 mEq/h", "40 mEq/h", "5 mEq/h"], ans: 1, exp: "Maximum peripheral IV KCl rate is 10 mEq/h. Higher rates cause phlebitis and pain. Via central line, up to 20 mEq/h is safe with cardiac monitoring. 40 mEq/h is only in life-threatening arrhythmia in ICU setting with continuous ECG monitoring." },
+  // CALCIUM
+  { cat: "Calcium", q: "Measured Ca = 7.2 mg/dL, albumin = 2.0 g/dL. What is the corrected calcium?", opts: ["7.2 mg/dL (already corrected)", "7.2 + 0.8×(4−2) = 8.8 mg/dL — within normal range", "7.2 + 0.8×(4−2) = 8.8 — still hypocalcemia", "Cannot be determined without ionized Ca"], ans: 1, exp: "Corrected Ca = Measured Ca + 0.8 × (4.0 − albumin) = 7.2 + 0.8 × 2 = 7.2 + 1.6 = 8.8 mg/dL. This falls within normal range (8.5–10.5). The patient's total Ca is low due to hypoalbuminemia, not true hypocalcemia. Always correct for albumin." },
+  { cat: "Calcium", q: "Patient post-thyroidectomy has ionized Ca 0.85 mmol/L, carpopedal spasm, and QT prolongation. What is the treatment?", opts: ["Calcium Carbonate 1 g PO TID", "Calcium Gluconate 10% 1–2 g IV over 5–10 min on cardiac monitor", "Calcium Chloride 1 g IV push via peripheral", "Magnesium gluconate PO"], ans: 1, exp: "Symptomatic hypocalcemia (tetany, QT prolongation) requires IV Calcium Gluconate 10% 1–2 g over 5–10 min with cardiac monitoring. Ca Chloride is reserved for cardiac arrest (3× elemental Ca, peripheral extravasation = tissue necrosis). Oral Ca takes too long for symptomatic acute hypocalcemia." },
+  { cat: "Calcium", q: "Patient presents with Ca 15.2 mg/dL, AMS, and constipation. You are considering furosemide. What is the CRITICAL first step before furosemide?", opts: ["Give furosemide immediately to promote Ca excretion", "Hydrate with NS 200–500 mL/h until euvolemic, THEN give furosemide", "Give bisphosphonate first", "Give calcitonin before any fluids"], ans: 1, exp: "Hypercalcemia causes nephrogenic DI → volume depletion. Furosemide in a volume-depleted patient WORSENS hypercalcemia by further concentrating serum Ca. Always hydrate with NS first (200–500 mL/h, target urine output >100 mL/h), then add furosemide. This is the classic ER pitfall." },
+  { cat: "Calcium", q: "Why is alkalosis associated with hypocalcemia symptoms even when total Ca is normal?", opts: ["Alkalosis destroys ionized Ca molecules", "Alkalosis increases protein binding of Ca, reducing ionized (free) Ca", "Alkalosis causes the kidneys to excrete more Ca", "Alkalosis increases PTH degradation"], ans: 1, exp: "In alkalosis, proteins bind more Ca. Ionized (free, biologically active) Ca decreases even if total Ca is unchanged. This is why hyperventilation causes tetany — respiratory alkalosis → ↓ionized Ca → neuromuscular excitability. Treat the alkalosis to treat the hypocalcemia." },
+  // MAGNESIUM
+  { cat: "Magnesium", q: "Patient on MgSO₄ infusion for eclampsia. You check the patellar reflex — it is absent. What do you do immediately?", opts: ["Reduce MgSO₄ infusion rate by half", "Stop MgSO₄ infusion completely and give Calcium Gluconate 1–2 g IV", "Check serum Mg level before deciding", "Increase respiratory rate monitoring only"], ans: 1, exp: "Loss of deep tendon reflexes (patellar reflex absent) is the warning sign preceding respiratory depression in MgSO₄ toxicity. STOP the infusion immediately. Give Calcium Gluconate 10% 1–2 g IV over 10 min as the antidote. Prepare airway — respiratory arrest may be minutes away." },
+  { cat: "Magnesium", q: "Patient has Torsades de Pointes with K 3.2, Mg 1.3. What is the FIRST treatment?", opts: ["Calcium gluconate IV for cardiac stabilization", "KCl replacement 10 mEq/h IV", "MgSO₄ 2 g IV over 5–15 min", "Synchronized cardioversion"], ans: 2, exp: "Torsades de Pointes is treated with MgSO₄ 2 g IV over 5–15 min regardless of serum Mg level. Mg stabilizes cardiac membrane and terminates Torsades. Then correct K. Calcium gluconate is for hyperkalemia, not Torsades. Cardioversion is not the first-line for Torsades in a conscious patient with a pulse." },
+  { cat: "Magnesium", q: "In Indonesia, you have MgSO₄ 20% ampoules (4 mL each). How many ampoules do you need to give a 4g IV dose?", opts: ["2 ampoules (8 mL)", "5 ampoules (20 mL)", "10 ampoules (40 mL)", "1 ampoule (4 mL)"], ans: 1, exp: "MgSO₄ 20% = 200 mg/mL. To give 4 g = 4000 mg: 4000 ÷ 200 = 20 mL = 5 ampoules (4 mL each). Dilute in 250 mL NS and infuse over 4–6h for non-emergency replacement. For Torsades: 2g = 10 mL (2.5 amps) diluted in 100 mL NS over 5–15 min." },
+  { cat: "Magnesium", q: "Which long-term medication, commonly prescribed in Indonesia, is a well-known cause of hypomagnesemia?", opts: ["Metformin", "Omeprazole (PPI)", "Amlodipine", "Metoprolol"], ans: 1, exp: "Proton pump inhibitors (PPIs) like omeprazole reduce intestinal Mg absorption, especially with long-term use (>1 year). This is a well-recognized but frequently missed cause of hypomagnesemia in patients on chronic PPI therapy. Hypomagnesemia from PPIs can be refractory until the PPI is stopped." },
+  // PHOSPHATE
+  { cat: "Phosphate", q: "A malnourished patient starts TPN on Day 1. On Day 2 you notice PO₄ 0.7 mg/dL, K 2.8, Mg 1.4. What syndrome is this?", opts: ["DKA complications", "Refeeding syndrome", "Hungry bone syndrome", "Addison's crisis"], ans: 1, exp: "Refeeding syndrome: carbohydrate load → insulin release → drives PO₄, K, and Mg into cells rapidly, causing severe depletion of all three. PO₄ is the most critical. Prevent by pre-checking electrolytes, supplementing before starting nutrition, and starting at <50% of caloric target for 24–48h in malnourished patients." },
+  { cat: "Phosphate", q: "Why does severe hypophosphatemia (PO₄ <1 mg/dL) cause respiratory failure?", opts: ["Phosphate deficiency reduces surfactant production", "PO₄ depletion impairs ATP synthesis in diaphragm and respiratory muscles, causing weakness and eventual respiratory failure", "Low PO₄ causes bronchospasm", "Phosphate is required for hemoglobin oxygen binding"], ans: 1, exp: "ATP requires phosphate. Severe hypophosphatemia depletes ATP in all muscles including the diaphragm. Also, low 2,3-DPG (requires PO₄) shifts the oxyhemoglobin curve left — hemoglobin clings to O₂ and releases less to tissues. Combined: weak muscles + impaired O₂ delivery = respiratory failure." },
+  { cat: "Phosphate", q: "You need to replace phosphate IV in a patient with PO₄ 0.8 and CKD (eGFR 20). What is the most important modification?", opts: ["Use double the standard dose", "Use half the standard dose and monitor Ca-PO₄ product q2–4h", "Avoid IV phosphate entirely — use only oral", "Dialyze first before replacing"], ans: 1, exp: "In CKD/AKI, impaired phosphate excretion risks Ca-PO₄ precipitation in kidneys and vasculature when replacing IV phosphate. Use 50% of standard dose, monitor Ca-PO₄ product (target <55 mg²/dL²), recheck PO₄ and Ca every 2–4h. Moderate amounts can be given carefully; complete avoidance is not required." },
+  // MONITORING & PEARLS
+  { cat: "Monitoring", q: "You give regular insulin 10 IU IV for hyperkalemia K=6.8. When should you FIRST check glucose?", opts: ["At 2 hours post insulin", "At 30 minutes post insulin", "Only if patient develops symptoms", "At 6 hours post insulin"], ans: 1, exp: "Insulin-induced hypoglycemia from hyperkalemia treatment peaks at 30–60 minutes. Check glucose at 30 min and 60 min post insulin. If glucose <70 at 30 min, give D40% 2 amps IV immediately. Continue monitoring q30–60 min for 4 hours. This is frequently missed in busy ER settings." },
+  { cat: "Monitoring", q: "ECG shows Torsades de pointes in a patient with K 3.0. You give MgSO₄ 2g. What ELSE must you address?", opts: ["Nothing else needed — Mg resolves Torsades completely", "Correct K (replace to >4.0) as hypokalemia prolongs QT and predisposes to Torsades recurrence", "Give Ca gluconate to stabilize the membrane", "Give adenosine for rate control"], ans: 1, exp: "MgSO₄ terminates the Torsades acutely, but hypokalemia prolongs QT and will cause recurrence if not corrected. Target K >4.0–4.5 mEq/L for arrhythmia prevention. Also identify and remove QT-prolonging drugs. Mg + K correction together prevents recurrence." },
+  { cat: "Pearls", q: "DKA patient has serum K = 5.2 with pH 7.05. You start insulin. What will happen to serum K and why?", opts: ["K will rise further as insulin worsens acidosis", "K will fall rapidly as insulin drives K into cells and acidosis corrects, revealing true total-body K depletion", "K will stay the same as DKA stabilizes", "K will fall slightly but remain above 4.5"], ans: 1, exp: "In DKA with severe acidosis, each 0.1 pH unit drop elevates serum K by ~0.6 mEq/L. K=5.2 at pH 7.05 means true K (if pH were normal 7.40) would be ~(7.40-7.05)/0.1 × 0.6 = 2.1 mEq/L lower → actual K ~3.1. When insulin corrects acidosis, serum K drops fast. Replace K early in DKA before it falls below 3.5." },
+  { cat: "Pearls", q: "What is the single most common reason that hypokalemia is refractory to IV replacement in the ER?", opts: ["Wrong IV formulation being used", "Concurrent hypomagnesemia causing persistent renal potassium wasting", "Oral intake competing with IV absorption", "Incorrect calculation of K deficit"], ans: 1, exp: "Hypomagnesemia is the most common cause of refractory hypokalemia. Mg is required for Na-K-ATPase function. Without Mg, the renal collecting duct continuously wastes K regardless of how much you replace. Always check and correct Mg simultaneously. If K doesn't budge after 2–3 doses, the answer is almost always low Mg." },
+];
+
+let quizIdx = 0;
+let quizScore = 0;
+let quizAnswered = false;
+let quizOrder = [];
+
+function startQuiz() {
+  quizIdx = 0;
+  quizScore = 0;
+  quizAnswered = false;
+  quizOrder = [...QUIZ_DATA].sort(() => Math.random() - 0.5);
+  document.getElementById('quiz-overlay').classList.add('active');
+  renderQuestion();
+}
+
+function closeQuiz() {
+  document.getElementById('quiz-overlay').classList.remove('active');
+}
+
+function renderQuestion() {
+  const total = quizOrder.length;
+  if (quizIdx >= total) { renderScore(); return; }
+  const q = quizOrder[quizIdx];
+  const pct = (quizIdx / total) * 100;
+  document.getElementById('quizProgressFill').style.width = pct + '%';
+
+  const optHtml = q.opts.map((o, i) =>
+    `<button class="quiz-opt" onclick="answerQuiz(${i})" id="qopt${i}">${o}</button>`
+  ).join('');
+
+  document.getElementById('quizBody').innerHTML = `
+    <div class="quiz-counter">${quizIdx + 1} / ${total}</div>
+    <div class="quiz-category">${q.cat}</div>
+    <div class="quiz-question">${q.q}</div>
+    <div class="quiz-options">${optHtml}</div>
+    <div class="quiz-explanation" id="quizExp"><strong>Explanation:</strong> ${q.exp}</div>
+    <button class="quiz-next-btn" id="quizNext" onclick="nextQuestion()">Next Question →</button>
+  `;
+  quizAnswered = false;
+}
+
+function answerQuiz(idx) {
+  if (quizAnswered) return;
+  quizAnswered = true;
+  const q = quizOrder[quizIdx];
+  const opts = document.querySelectorAll('.quiz-opt');
+  opts.forEach(o => o.setAttribute('disabled', true));
+
+  if (idx === q.ans) {
+    opts[idx].classList.add('correct');
+    quizScore++;
+  } else {
+    opts[idx].classList.add('wrong');
+    opts[q.ans].classList.add('reveal');
+  }
+
+  document.getElementById('quizExp').classList.add('show');
+  document.getElementById('quizNext').classList.add('show');
+}
+
+function nextQuestion() {
+  quizIdx++;
+  renderQuestion();
+}
+
+function renderScore() {
+  const total = quizOrder.length;
+  const pct = Math.round((quizScore / total) * 100);
+  document.getElementById('quizProgressFill').style.width = '100%';
+  let msg = '';
+  if (pct >= 90) msg = "Outstanding! You're ready for the ER. Your electrolyte game is sharp.";
+  else if (pct >= 75) msg = "Good work. Review the questions you missed and you'll have solid mastery.";
+  else if (pct >= 60) msg = "Getting there. Focus on the pearls and pitfalls sections and redo the quiz.";
+  else msg = "Keep studying — go through each tab carefully, then quiz again. You'll get there.";
+
+  document.getElementById('quizBody').innerHTML = `
+    <div class="quiz-score">
+      <span class="score-num">${quizScore}/${total}</span>
+      <div class="score-label">${pct}% correct</div>
+      <div class="score-msg">${msg}</div>
+      <button class="quiz-restart-btn" onclick="startQuiz()">Retake Quiz 🔄</button>
+    </div>
+  `;
+}
+
+// ===== TAB SWITCHING =====
+function switchTab(tab, btn) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  if (btn) btn.classList.add('active');
+
+  // Scroll tab into view on mobile
+  if (btn) {
+    const nav = document.getElementById('navTabs');
+    const btnLeft = btn.offsetLeft;
+    const btnWidth = btn.offsetWidth;
+    const navWidth = nav.offsetWidth;
+    nav.scrollTo({ left: btnLeft - navWidth/2 + btnWidth/2, behavior: 'smooth' });
+  }
+}
+
+// ===== CARD TOGGLE =====
+function toggleCard(header) {
+  const body = header.nextElementSibling;
+  const isOpen = body.classList.contains('open');
+  body.classList.toggle('open', !isOpen);
+  header.classList.toggle('open', !isOpen);
+}
+
+// ===== CALCULATORS =====
+function calcCorrNa() {
+  const na = parseFloat(document.getElementById('measNa').value);
+  const gl = parseFloat(document.getElementById('glucose').value);
+  if (isNaN(na) || isNaN(gl)) return;
+  const corrected = na + 2.4 * ((gl - 100) / 100);
+  const el = document.getElementById('corrNaResult');
+  el.textContent = `Corrected Na = ${corrected.toFixed(1)} mEq/L\n(Added ${(corrected - na).toFixed(1)} mEq/L for glucose ${gl} mg/dL)\n\n${corrected < 135 ? '→ Hyponatremia persists after correction' : corrected > 145 ? '→ Hypernatremia after correction' : '→ Corrected Na within normal range'}`;
+  el.classList.add('show');
+}
+
+function calcCorrCa() {
+  const ca = parseFloat(document.getElementById('measCa').value);
+  const alb = parseFloat(document.getElementById('albumin').value);
+  if (isNaN(ca) || isNaN(alb)) return;
+  const corrected = ca + 0.8 * (4.0 - alb);
+  const el = document.getElementById('corrCaResult');
+  el.textContent = `Corrected Ca = ${corrected.toFixed(2)} mg/dL\n(Added ${(corrected - ca).toFixed(2)} mg/dL for albumin ${alb} g/dL)\n\n${corrected < 8.5 ? '→ Hypocalcemia — consider replacement' : corrected > 10.5 ? '→ Hypercalcemia — evaluate further' : '→ Corrected Ca within normal range'}`;
+  el.classList.add('show');
+}
+
+function calcFWD() {
+  const curr = parseFloat(document.getElementById('currNa').value);
+  const targ = parseFloat(document.getElementById('targNa').value);
+  const wt = parseFloat(document.getElementById('weightNa').value);
+  const tbwF = parseFloat(document.getElementById('sexNa').value);
+  if (isNaN(curr) || isNaN(targ) || isNaN(wt)) return;
+  const tbw = tbwF * wt;
+  const fwd = tbw * ((curr / targ) - 1);
+  const rate48 = (fwd * 1000) / 48;
+  const rate24 = (fwd * 1000) / 24;
+  const el = document.getElementById('fwdResult');
+  el.textContent = `TBW = ${tbw.toFixed(1)} L\nFree Water Deficit = ${fwd.toFixed(2)} L\n\nCorrection rate options:\n  Over 48h → ${rate48.toFixed(0)} mL/h (standard — recommended)\n  Over 24h → ${rate24.toFixed(0)} mL/h (aggressive — monitor closely)\n\n⚠ Add maintenance (~30 mL/kg/day = ${Math.round(30*wt)} mL/day)\n⚠ Add ongoing losses on top of deficit`;
+  el.classList.add('show');
+}
+
+function calcAdrogue() {
+  const na = parseFloat(document.getElementById('amNa').value);
+  const wt = parseFloat(document.getElementById('amWeight').value);
+  const tbwF = parseFloat(document.getElementById('amSex').value);
+  const inf = parseFloat(document.getElementById('amFluid').value);
+  if (isNaN(na) || isNaN(wt)) return;
+  const tbw = tbwF * wt;
+  const delta = (inf - na) / (tbw + 1);
+  const el = document.getElementById('adrogueResult');
+  el.textContent = `TBW = ${tbw.toFixed(1)} L\nΔNa per 1 L infusate = ${delta.toFixed(2)} mEq/L\n\nTo raise Na by 4–6 mEq/L (acute symptom relief):\n  → Give ${Math.round(4/delta*1000)}–${Math.round(6/delta*1000)} mL of selected fluid\n\nFor 24h max correction of 8 mEq/L:\n  → Rate: ${Math.round(8/delta*1000/24)} mL/h over 24h\n\n⚠ Recheck Na every 2h; adjust rate to actual response\n⚠ Clinical response may differ from formula`;
+  el.classList.add('show');
+}
+
+function calcKrep() {
+  const k = parseFloat(document.getElementById('currK').value);
+  const wt = parseFloat(document.getElementById('currKwt').value) || 60;
+  if (isNaN(k)) return;
+  const deficit = Math.max(0, (4.0 - k) * 300);
+  let route = k < 2.5 ? 'IV mandatory — cardiac monitor required' : k < 3.0 ? 'IV + oral combination preferred' : 'Oral preferred if GI intact';
+  const el = document.getElementById('kRepResult');
+  el.textContent = `K deficit ≈ ${deficit.toFixed(0)} mEq (rough estimate)\n(Every 1 mEq/L drop below 4.0 ≈ 200–400 mEq deficit)\n\nRoute: ${route}\n\nIV Rate Guide:\n  Peripheral: max 10 mEq/h\n  Central: up to 20 mEq/h (cardiac monitor)\n  ICU life-threat: up to 40 mEq/h central only\n\nPractical Indonesia mix:\n  2 amps KCl 7.46% (50 mEq) in 500 mL NS\n  → Run at 100 mL/h = 10 mEq/h (peripheral safe)\n\n⚠ Check and correct Mg simultaneously\n⚠ Recheck K every 1–2h during IV replacement`;
+  el.classList.add('show');
+}
+
+function calcMgDose() {
+  const dose_g = parseFloat(document.getElementById('mgDose').value);
+  const conc = parseInt(document.getElementById('mgConc').value);
+  if (isNaN(dose_g)) return;
+  const mgPerMl = conc * 10; // mg/mL
+  const volNeeded = (dose_g * 1000) / mgPerMl;
+  const mmol = dose_g / 0.246; // MgSO₄ MW 246.5
+  const el = document.getElementById('mgDoseResult');
+  el.textContent = `Dose: ${dose_g} g MgSO₄\nUsing MgSO₄ ${conc}% (${mgPerMl} mg/mL)\n\nVolume needed: ${volNeeded.toFixed(1)} mL ≈ ${Math.ceil(volNeeded/4)} ampoule(s) of 4 mL\nEquivalent to: ${mmol.toFixed(1)} mmol Mg\n\nDilution guide:\n  Emergency (Torsades/eclampsia): dilute in 100 mL NS → give over 5–15 min\n  Non-urgent replacement: dilute in 250–500 mL NS → give over 4–6h\n\n⚠ Always monitor DTRs, RR, BP during infusion`;
+  el.classList.add('show');
+}
+</script>
+</body>
+</html>
