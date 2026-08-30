@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Kalkulator Koreksi Elektrolit IGD</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap');
+
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface2: #1c2128;
+    --border: #30363d;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --accent: #58a6ff;
+    --green: #3fb950;
+    --yellow: #d29922;
+    --red: #f85149;
+    --orange: #ff7b44;
+    --purple: #bc8cff;
+    --cyan: #39d0d8;
+    --font: 'IBM Plex Sans', sans-serif;
+    --mono: 'IBM Plex Mono', monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 15px;
+    line-height: 1.65;
+    min-height: 100vh;
+    overscroll-behavior: none;
+  }
+
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 16px 10px;
+    position: sticky;
+    top: 0;
+    z-index: 200;
+  }
+  header h1 {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--accent);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    line-height: 1.2;
+  }
+  header span.sub {
+    font-size: 10px;
+    color: var(--muted);
+    font-family: var(--mono);
+    display: block;
+    margin-top: 2px;
+  }
+
+  .nav-tabs {
+    display: flex;
+    gap: 0;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    position: sticky;
+    top: 53px;
+    z-index: 100;
+  }
+  .nav-tabs::-webkit-scrollbar { display: none; }
+
+  .tab-btn {
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    color: var(--muted);
+    font-family: var(--font);
+    font-size: 12px;
+    font-weight: 500;
+    padding: 10px 14px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.15s;
+    letter-spacing: 0.02em;
+    flex-shrink: 0;
+  }
+  .tab-btn:active { opacity: 0.7; }
+  .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  .content { padding: 14px; max-width: 760px; margin: 0 auto; padding-bottom: 60px; }
+  .section { display: none; }
+  .section.active { display: block; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin-bottom: 12px;
+    overflow: hidden;
+  }
+  .card-header {
+    padding: 13px 14px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    user-select: none;
+    transition: background 0.15s;
+    min-height: 48px;
+  }
+  .card-header:active { background: var(--surface2); }
+  .card-title { font-weight: 600; font-size: 14px; flex: 1; line-height: 1.3; }
+  .card-body {
+    padding: 0 14px;
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.35s ease, padding 0.2s;
+  }
+  .card-body.open { max-height: 4000px; padding: 0 14px 14px; }
+  .chevron { font-size: 10px; color: var(--muted); transition: transform 0.2s; margin-left: auto; flex-shrink: 0; }
+  .card-header.open .chevron { transform: rotate(180deg); }
+
+  .badge {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 9px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 4px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    flex-shrink: 0;
+  }
+  .badge-red    { background: rgba(248,81,73,0.15);  color: var(--red);    border: 1px solid rgba(248,81,73,0.3); }
+  .badge-blue   { background: rgba(88,166,255,0.15); color: var(--accent); border: 1px solid rgba(88,166,255,0.3); }
+  .badge-cyan   { background: rgba(57,208,216,0.15); color: var(--cyan);   border: 1px solid rgba(57,208,216,0.3); }
+  .badge-purple { background: rgba(188,140,255,0.15);color: var(--purple); border: 1px solid rgba(188,140,255,0.3); }
+  .badge-green  { background: rgba(63,185,80,0.15);  color: var(--green);  border: 1px solid rgba(63,185,80,0.3); }
+
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (max-width: 520px) { .grid2 { grid-template-columns: 1fr; } }
+
+  .box { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
+  .box-title { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); margin-bottom: 8px; }
+
+  .warn { background: rgba(248,81,73,0.08); border-left: 3px solid var(--red); border-radius: 0 8px 8px 0; padding: 10px 13px; margin: 10px 0; font-size: 13.5px; }
+  .pearl { background: rgba(63,185,80,0.08); border-left: 3px solid var(--green); border-radius: 0 8px 8px 0; padding: 10px 13px; margin: 10px 0; font-size: 13.5px; }
+  .info { background: rgba(88,166,255,0.08); border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0; padding: 10px 13px; margin: 10px 0; font-size: 13.5px; }
+  .id-prep { background: rgba(57,208,216,0.07); border-left: 3px solid var(--cyan); border-radius: 0 8px 8px 0; padding: 10px 13px; margin: 10px 0; font-size: 13.5px; }
+  .tip-label { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 5px; }
+  .warn .tip-label  { color: var(--red); }
+  .pearl .tip-label { color: var(--green); }
+  .info .tip-label  { color: var(--accent); }
+  .id-prep .tip-label { color: var(--cyan); }
+
+  .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 10px 0; border-radius: 8px; border: 1px solid var(--border); }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 460px; }
+  th { background: var(--surface2); color: var(--muted); font-weight: 600; font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; padding: 9px 10px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  td { padding: 8px 10px; border-bottom: 1px solid rgba(48,54,61,0.5); vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+
+  h3 { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); margin: 16px 0 8px; }
+  ul, ol { padding-left: 18px; margin: 6px 0; }
+  li { margin: 4px 0; font-size: 13.5px; }
+  p { margin: 6px 0; font-size: 13.5px; }
+  strong { color: var(--text); }
+
+  .calc-box { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin: 12px 0; }
+  .calc-title { font-size: 12.5px; font-weight: 600; letter-spacing: 0.02em; color: var(--cyan); margin-bottom: 3px; }
+  .calc-sub { font-size: 11.5px; color: var(--muted); margin-bottom: 14px; }
+  .calc-field { margin-bottom: 12px; }
+  .calc-field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+  .calc-field input, .calc-field select {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 15px;
+    padding: 10px 12px;
+    width: 100%;
+    outline: none;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  .calc-field input:focus, .calc-field select:focus { border-color: var(--accent); }
+  .calc-btn {
+    background: rgba(88,166,255,0.15);
+    border: 1px solid rgba(88,166,255,0.35);
+    border-radius: 8px;
+    color: var(--accent);
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 12px 20px;
+    cursor: pointer;
+    letter-spacing: 0.04em;
+    width: 100%;
+    margin-top: 4px;
+  }
+  .calc-btn:active { opacity: 0.7; }
+  .calc-result {
+    background: #0d1f3c;
+    border: 1px solid rgba(88,166,255,0.2);
+    border-radius: 8px;
+    padding: 12px 14px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--accent);
+    margin-top: 12px;
+    display: none;
+    line-height: 1.9;
+    white-space: pre-wrap;
+  }
+  .calc-result.show { display: block; }
+  .nurse-box {
+    display: none;
+    margin-top: 10px;
+    background: rgba(57,208,216,0.07);
+    border-left: 3px solid var(--cyan);
+    border-radius: 0 8px 8px 0;
+    padding: 10px 13px;
+    font-size: 13px;
+    font-family: var(--font);
+    color: var(--text);
+    line-height: 1.75;
+    white-space: pre-wrap;
+  }
+  .nurse-box.show { display: block; }
+  .nurse-box .tip-label { color: var(--cyan); }
+  .calc-result.warn-result { border-color: rgba(248,81,73,0.4); color: var(--red); background: rgba(248,81,73,0.08); }
+
+  .protocol-card {
+    background: var(--surface);
+    border: 1px solid rgba(63,185,80,0.3);
+    border-radius: 10px;
+    margin: 16px 0 12px;
+    overflow: hidden;
+  }
+  .protocol-head {
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(63,185,80,0.06);
+    border-bottom: 1px solid rgba(63,185,80,0.25);
+  }
+  .protocol-head .card-title { color: var(--green); font-size: 13px; }
+  .protocol-body { padding: 12px 14px 14px; }
+  .protocol-note { font-size: 12px; color: var(--muted); margin-top: 8px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>⚡ Kalkulator Koreksi Elektrolit IGD</h1>
+  <span class="sub">Dosis · Kecepatan Infus — Bahasa Indonesia</span>
+</header>
+
+<div class="nav-tabs" id="navTabs">
+  <button class="tab-btn active" onclick="switchTab('ringkasan', this)">Ringkasan</button>
+  <button class="tab-btn" onclick="switchTab('natrium', this)">Natrium</button>
+  <button class="tab-btn" onclick="switchTab('kalium', this)">Kalium</button>
+  <button class="tab-btn" onclick="switchTab('kalsium', this)">Kalsium</button>
+  <button class="tab-btn" onclick="switchTab('magnesium', this)">Magnesium</button>
+  <button class="tab-btn" onclick="switchTab('fosfat', this)">Fosfat</button>
+  <button class="tab-btn" onclick="switchTab('bikarbonat', this)">Bikarbonat</button>
+</div>
+
+<div class="content">
+
+<!-- ===== RINGKASAN ===== -->
+<div id="tab-ringkasan" class="section active">
+  <div class="card">
+    <div class="card-header open" onclick="toggleCard(this)">
+      <span class="badge badge-red">GAWAT DARURAT</span>
+      <span class="card-title">Ambang Bahaya — Tindakan Segera</span>
+      <span class="chevron">▼</span>
+    </div>
+    <div class="card-body open">
+      <div class="table-wrap">
+      <table>
+        <tr><th>Elektrolit</th><th>Pemicu</th><th>Tindakan Pertama</th></tr>
+        <tr><td>Na ↓ akut</td><td>Kejang, koma, Na &lt;120 akut</td><td>NaCl 3% bolus 100–150 mL IV selama 10–20 menit</td></tr>
+        <tr><td>K ↑</td><td>Perubahan EKG, K ≥6,5</td><td>Kalsium glukonas 10% 1–2 g IV segera (stabilisasi membran)</td></tr>
+        <tr><td>K ↓</td><td>K &lt;2,5, aritmia, paralisis</td><td>KCl IV via jalur sentral + monitor jantung kontinu</td></tr>
+        <tr><td>Ca ↓</td><td>Tetani, kejang, QT memanjang</td><td>Kalsium glukonas 10% 1–2 g IV pelan 10 menit</td></tr>
+        <tr><td>Mg ↓</td><td>Torsades, kejang, eklampsia</td><td>MgSO4 IV sesuai indikasi (lihat tab Magnesium)</td></tr>
+        <tr><td>Mg ↑</td><td>Henti napas, refleks (-)</td><td>Kalsium glukonas + dukungan ventilasi</td></tr>
+        <tr><td>PO4 ↓</td><td>&lt;1 mg/dL + simtomatik</td><td>Koreksi fosfat IV bertahap (lihat tab Fosfat)</td></tr>
+        <tr><td>Asidosis berat</td><td>pH &lt;7,1, hiperkalemia mengancam jiwa</td><td>Natrium bikarbonat (Meylon) sesuai defisit</td></tr>
+      </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header" onclick="toggleCard(this)">
+      <span class="badge badge-blue">PRINSIP</span>
+      <span class="card-title">Prinsip Umum Sebelum Mengoreksi</span>
+      <span class="chevron">▼</span>
+    </div>
+    <div class="card-body">
+      <ul>
+        <li>Kecepatan koreksi mengikuti kecepatan timbulnya gangguan — akut boleh cepat, kronik harus perlahan.</li>
+        <li>Selalu cek Mg bila K sulit naik — hipomagnesemia adalah penyebab tersering hipokalemia refrakter.</li>
+        <li>Cek fungsi ginjal (ureum/kreatinin) sebelum memberi K, Mg, atau PO4 dosis tinggi.</li>
+        <li>Pasang monitor EKG untuk setiap koreksi K, Ca, atau Mg simtomatik/dosis tinggi.</li>
+        <li>Jangan campur kalsium dengan bikarbonat atau fosfat pada jalur/wadah yang sama — berisiko mengendap (presipitasi).</li>
+      </ul>
+      <div class="warn">
+        <div class="tip-label">⚠ Catatan Penting</div>
+        Angka dan rejimen dalam alat ini disusun berdasarkan referensi farmakologi umum (mis. StatPearls, referensi obat Indonesia seperti Otsuka/Alomedika) dan pedoman POGI untuk MgSO4 pada preeklampsia/eklampsia. Ini tetap alat bantu hitung — bukan pengganti penilaian klinis. Selalu sesuaikan dengan kondisi pasien, fungsi ginjal, dan kebijakan/formularium RS setempat sebelum instruksi diberikan ke perawat.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== NATRIUM ===== -->
+<div id="tab-natrium" class="section">
+
+  <div class="calc-box">
+    <div class="calc-title">🧮 Koreksi Natrium akibat Hiperglikemia</div>
+    <div class="calc-sub">Menyingkirkan pseudo-hiponatremia akibat gula darah tinggi</div>
+    <div class="calc-field"><label>Natrium terukur (mEq/L)</label><input type="number" id="na1_measNa" placeholder="cth. 128" inputmode="decimal"></div>
+    <div class="calc-field"><label>Gula darah (mg/dL)</label><input type="number" id="na1_glukosa" placeholder="cth. 450" inputmode="decimal"></div>
+    <div class="calc-field">
+      <label>Faktor koreksi</label>
+      <select id="na1_faktor">
+        <option value="1.6">1,6 — Katz, standar untuk glukosa &lt;400 mg/dL</option>
+        <option value="2.4">2,4 — Hillier, lebih akurat untuk glukosa &gt;400 mg/dL</option>
+      </select>
+    </div>
+    <button class="calc-btn" onclick="calcNaGlukosa()">Hitung ▶</button>
+    <div class="calc-result" id="naGlukosaResult"></div>
+    <div class="nurse-box" id="naGlukosaNurse"></div>
+  </div>
+
+  <div class="calc-box">
+    <div class="calc-title">🧮 Defisit Cairan Bebas — Hipernatremia</div>
+    <div class="calc-sub">Estimasi kebutuhan cairan hipotonik & kecepatan koreksi aman</div>
+    <div class="calc-field"><label>Natrium saat ini (mEq/L)</label><input type="number" id="na2_currentNa" placeholder="cth. 162" inputmode="decimal"></div>
+    <div class="calc-field"><label>Target natrium (mEq/L)</label><input type="number" id="na2_targetNa" placeholder="cth. 145" inputmode="decimal"></div>
+    <div class="calc-field"><label>Berat badan (kg)</label><input type="number" id="na2_bb" placeholder="cth. 60" inputmode="decimal"></div>
+    <div class="calc-field">
+      <label>Kategori pasien (estimasi Total Body Water)</label>
+      <select id="na2_koef">
+        <option value="0.6">Laki-laki dewasa (0,6 × BB)</option>
+        <option value="0.5">Perempuan dewasa (0,5 × BB)</option>
+        <option value="0.5">Laki-laki lansia (0,5 × BB)</option>
+        <option value="0.45">Perempuan lansia (0,45 × BB)</option>
+        <option value="0.6">Anak pra-pubertas (0,6 × BB)</option>
+      </select>
+    </div>
+    <button class="calc-btn" onclick="calcFWD()">Hitung ▶</button>
+    <div class="calc-result" id="fwdResult"></div>
+    <div class="nurse-box" id="fwdNurse"></div>
+  </div>
+
+  <div class="calc-box">
+    <div class="calc-title">🧮 Kecepatan Infus Cairan Hipertonik — Hiponatremia Simtomatik</div>
+    <div class="calc-sub">Estimasi kenaikan Na per liter cairan & batas aman 24 jam</div>
+    <div class="calc-field"><label>Natrium serum saat ini (mEq/L)</label><input type="number" id="na3_serumNa" placeholder="cth. 118" inputmode="decimal"></div>
+    <div class="calc-field"><label>Berat badan (kg)</label><input type="number" id="na3_bb" placeholder="cth. 60" inputmode="decimal"></div>
+    <div class="calc-field">
+      <label>Kategori pasien (estimasi TBW)</label>
+      <select id="na3_koef">
+        <option value="0.6">Laki-laki dewasa (0,6 × BB)</option>
+        <option value="0.5">Perempuan dewasa (0,5 × BB)</option>
+        <option value="0.45">Lansia (0,45 × BB)</option>
+      </select>
+    </div>
+    <div class="calc-field">
+      <label>Cairan yang dipilih</label>
+      <select id="na3_infus">
+        <option value="513">NaCl 3% (513 mEq/L)</option>
+        <option value="154">NaCl 0,9% (154 mEq/L)</option>
+        <option value="130">Ringer Laktat (130 mEq/L)</option>
+      </select>
+    </div>
+    <button class="calc-btn" onclick="calcHipertonik()">Hitung ▶</button>
+    <div class="calc-result" id="hipertonikResult"></div>
+    <div class="nurse-box" id="hipertonikNurse"></div>
+  </div>
+
+  <div class="protocol-card">
+    <div class="protocol-head"><span class="badge badge-green">PROTOKOL</span><span class="card-title">Panduan Standar Pemberian — Natrium</span></div>
+    <div class="protocol-body">
+      <div class="table-wrap">
+      <table>
+        <tr><th>Skenario</th><th>Obat & Jumlah</th><th>Pengenceran</th><th>Durasi</th><th>Kecepatan</th></tr>
+        <tr><td>Hiponatremia akut simtomatik berat (kejang/koma)</td><td>NaCl 3%, bolus 100–150 mL</td><td>Siap pakai, tanpa pengenceran tambahan</td><td>10–20 menit per bolus, dapat diulang 1–2×</td><td>Infusion pump; hentikan bila gejala membaik atau Na naik 4–6 mEq/L</td></tr>
+        <tr><td>Hiponatremia — koreksi rumatan</td><td>NaCl 3% atau 0,9% sesuai hasil kalkulator</td><td>Sesuai pilihan cairan pada kalkulator</td><td>24 jam</td><td>Sesuai kalkulator; total kenaikan ≤8 mEq/L/24 jam (≤18 mEq/L/48 jam)</td></tr>
+        <tr><td>Hipernatremia</td><td>Cairan hipotonik (NaCl 0,45% / D5%) sesuai kalkulator FWD</td><td>Siap pakai</td><td>48 jam (standar, lebih aman)</td><td>Sesuai kalkulator + rumatan ±30 mL/kgBB/hari</td></tr>
+      </table>
+      </div>
+      <div class="protocol-note">Batas 8 mEq/L/24 jam bersifat konservatif untuk pasien berisiko tinggi mielinolisis (hiponatremia kronik, alkoholik, malnutrisi, hipokalemia, penyakit hati); beberapa pedoman terbaru mengizinkan hingga 9–10 mEq/L/24 jam pada pasien risiko rendah.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== KALIUM ===== -->
+<div id="tab-kalium" class="section">
+
+  <div class="calc-box">
+    <div class="calc-title">🧮 Estimasi Defisit Kalium & Jalur Pemberian</div>
+    <div class="calc-sub">Perkiraan kasar total defisit tubuh dan rute yang sesuai</div>
+    <div class="calc-field"><label>Kalium saat ini (mEq/L)</label><input type="number" id="k1_kadar" placeholder="cth. 2,8" step="0.1" inputmode="decimal"></div>
+    <button class="calc-btn" onclick="calcKDefisit()">Hitung ▶</button>
+    <div class="calc-result" id="kDefisitResult"></div>
+    <div class="nurse-box" id="kDefisitNurse"></div>
+  </div>
+
+  <div class="calc-box">
+    <div class="calc-title">🧮 Kecepatan Infus KCl</div>
+    <div class="calc-sub">Konversi dosis KCl menjadi kecepatan mL/jam dan tetes/menit, dengan pengecekan batas aman</div>
+    <div class="calc-field"><label>Dosis KCl yang akan diberikan (mEq)</label><input type="number" id="k2_dosis" placeholder="cth. 25" inputmode="decimal"></div>
+    <div class="calc-field"><label>Total volume pelarut (mL)</label><input type="number" id="k2_volume" placeholder="cth. 500" inputmode="decimal"></div>
+    <div class="calc-field"><label>Waktu pemberian (jam)</label><input type="number" id="k2_waktu" placeholder="cth. 4" inputmode="decimal" step="0.1"></div>
+    <div class="calc-field">
+      <label>Jalur infus</label>
+      <select id="k2_line">
+        <option value="perifer">Perifer (maks 10 mEq/jam, konsentrasi ≤40 mEq/L)</option>
+        <option value="sentral">Sentral (maks 20 mEq/jam rutin, hingga 40 mEq/jam pada kegawatan dengan monitor EKG kontinu di ICU; konsentrasi ≤60 mEq/L)</option>
+      </select>
+    </div>
+    <button class="calc-btn" onclick="calcKCLRate()">Hitung ▶</button>
+    <div class="calc-result" id="kclRateResult"></div>
+    <div class="nurse-box" id="kclRateNurse"></div>
+  </div>
+
+  <div class="protocol-card">
+    <div class="protocol-head"><span class="badge badge-green">PROTOKOL</span><span class="card-title">Panduan Standar Pemberian — Kalium (KCl 7,46%, 1 mEq/mL, flakon 25 mL = 25 mEq)</span></div>
+    <div class="protocol-body">
+      <div class="table-wrap">
+      <table>
+        <tr><th>Skenario</th><th>Obat & Jumlah</th><th>Pengenceran</th><th>Durasi</th><th>Kecepatan</th></tr>
+        <tr><td>K ≥2,5 mEq/L, jalur perifer</td><td>20 mL (dari 1 flakon 25 mL) KCl 7,46% = 20 mEq</td><td>Dalam 500 mL NaCl 0,9% → 40 mEq/L (batas maks perifer)</td><td>2 jam</td><td>250 mL/jam = 10 mEq/jam</td></tr>
+        <tr><td>K &lt;2,5 mEq/L atau EKG berubah, jalur sentral</td><td>2 flakon KCl 7,46% (50 mEq)</td><td>Dalam 1000 mL NaCl 0,9% → 50 mEq/L</td><td>2,5 jam</td><td>400 mL/jam = 20 mEq/jam, EKG kontinu</td></tr>
+        <tr><td>K &lt;2,0 mEq/L + paralisis/aritmia mengancam jiwa (ICU)</td><td>4 flakon KCl 7,46% (100 mEq)</td><td>Dalam 1000 mL NaCl 0,9% → 100 mEq/L, hanya via sentral</td><td>2,5 jam</td><td>400 mL/jam = 40 mEq/jam, EKG kontinu, maks 400 mEq/24 jam</td></tr>
+      </table>
+      </div>
+      <div class="protocol-note">KCl IV wajib dengan infusion/syringe pump — tidak boleh drip gravitasi bebas maupun bolus/push. Cek ulang kalium setiap 1–2 jam selama koreksi cepat.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== KALSIUM ===== -->
+<div id="tab-kalsium" class="section">
+
+  <div class="calc-box">
+    <div class="calc-title">🧮 Koreksi Kalsium terhadap Albumin</div>
+    <div class="calc-sub">Kalsium total terkoreksi pada hipoalbuminemia</div>
+    <div class="calc-field"><label>Kalsium total terukur (mg/dL)</label><input type="number" id="ca1_kadar" placeholder="cth. 7,8" inputmode="decimal"></div>
+    <div class="calc-field"><label>Albumin serum (g/dL)</label><input type="number" id="ca1_albumin" placeholder="cth. 2,5" inputmode="decimal"></div>
+    <button class="calc-btn" onclick="calcCorrCa()">Hitung ▶</button>
+    <div class="calc-result" id="corrCaResult"></div>
+    <div class="nurse-box" id="corrCaNurse"></div>
+  </div>
+
+  <div class="calc-box">
+    <div class="calc-title">🧮 Dosis Kalsium Glukonas — Hipokalsemia Simtomatik</div>
+    <div class="calc-sub">Kalsium glukonas 10% (1 g / 10 mL = 93 mg / 4,65 mEq kalsium elemental)</div>
+    <div class="calc-field">
+      <label>Kategori pasien</label>
+      <select id="ca2_populasi" onchange="toggleCaAnak()">
+        <option value="dewasa">Dewasa</option>
+        <option value="anak">Anak</option>
+      </select>
+    </div>
+    <div class="calc-field" id="ca2_bbWrap" style="display:none">
+      <label>Berat badan anak (kg)</label>
+      <input type="number" id="ca2_bb" placeholder="cth. 15" inputmode="decimal">
+    </div>
+    <button class="calc-btn" onclick="calcCaDose()">Hitung ▶</button>
+    <div class="calc-result" id="caDoseResult"></div>
+    <div class="nurse-box" id="caDoseNurse"></div>
+  </div>
+
+  <div class="protocol-card">
+    <div class="protocol-head"><span class="badge badge-green">PROTOKOL</span><span class="card-title">Panduan Standar Pemberian — Kalsium Glukonas 10%</span></div>
+    <div class="protocol-body">
+      <div class="table-wrap">
+      <table>
+        <tr><th>Skenario</th><th>Obat & Jumlah</th><th>Pengenceran</th><th>Durasi</th><th>Kecepatan</th></tr>
+        <tr><td>Hipokalsemia simtomatik, dewasa</td><td>1–2 ampul (10–20 mL) Ca glukonas 10%</td><td>Encerkan dalam 50–100 mL D5%/NaCl 0,9%</td><td>10 menit</td><td>Bolus pelan via pump, EKG kontinu; ulang tiap 10–60 menit bila gejala menetap</td></tr>
+        <tr><td>Hiperkalemia mengancam jiwa (stabilisasi membran)</td><td>1–2 ampul (10–20 mL) Ca glukonas 10%</td><td>Dapat tanpa pengenceran pada kegawatan</td><td>2–5 menit</td><td>Bolus IV pelan; ulang tiap 5–10 menit bila EKG belum membaik</td></tr>
+        <tr><td>Anak, hipokalsemia simtomatik</td><td>Sesuai kalkulator (≈50–200 mg/kg, lazim ±100 mg/kg)</td><td>Encerkan 1:1 dengan D5%/NaCl 0,9% bila memungkinkan</td><td>10 menit</td><td>Bolus pelan, monitor laju nadi kontinu (hentikan bila bradikardia)</td></tr>
+      </table>
+      </div>
+      <div class="protocol-note">Jangan berikan pada jalur/selang yang sama dengan natrium bikarbonat atau fosfat (presipitasi). Gunakan vena besar/sentral bila tersedia — risiko nekrosis jaringan bila ekstravasasi perifer.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== MAGNESIUM ===== -->
+<div id="tab-magnesium" class="section">
+
+  <div class="calc-box">
+    <div class="calc-title">🧮 Dosis & Volume MgSO4 — Aritmia / Defisiensi</div>
+    <div class="calc-sub">Konversi dosis gram menjadi volume sediaan Indonesia (Otsu MgSO4 20%/40%, ampul 25 mL)</div>
+    <div class="calc-field"><label>Dosis yang dibutuhkan (g)</label><input type="number" id="mg1_dosis" placeholder="cth. 2" inputmode="decimal"></div>
+    <div class="calc-field">
+      <label>Konsentrasi sediaan</label>
+      <select id="mg1_konsentrasi">
+        <option value="20">MgSO4 20% (200 mg/mL)</option>
+        <option value="40">MgSO4 40% (400 mg/mL)</option>
+      </select>
+    </div>
+    <button class="calc-btn" onclick="calcMgDose()">Hitung ▶</button>
+    <div class="calc-result" id="mgDoseResult"></div>
+    <div class="nurse-box" id="mgDoseNurse"></div>
+  </div>
+
+  <div class="calc-box">
+    <div class="calc-title">🧮 Protokol MgSO4 — Preeklampsia Berat / Eklampsia</div>
+    <div class="calc-sub">Mengikuti pola PNPK POGI 2016 / RCOG (loading 4 g + rumatan 1–2 g/jam)</div>
+    <h3 style="margin-top:0">Dosis Awal (Loading)</h3>
+    <div class="calc-field"><label>Dosis loading (g)</label><input type="number" id="mg2_loadingDosis" value="4" inputmode="decimal"></div>
+    <div class="calc-field"><label>Volume pelarut loading (mL)</label><input type="number" id="mg2_loadingVolume" value="100" inputmode="decimal"></div>
+    <div class="calc-field"><label>Waktu pemberian loading (menit)</label><input type="number" id="mg2_loadingWaktu" value="20" inputmode="decimal"></div>
+    <h3>Dosis Rumatan (Maintenance)</h3>
+    <div class="calc-field"><label>Dosis rumatan diinginkan (g/jam)</label><input type="number" id="mg2_rumatanDosis" value="1" inputmode="decimal" step="0.5"></div>
+    <div class="calc-field"><label>Total MgSO4 dalam kolf rumatan (g)</label><input type="number" id="mg2_rumatanTotalMg" value="6" inputmode="decimal"></div>
+    <div class="calc-field"><label>Volume total kolf rumatan (mL)</label><input type="number" id="mg2_rumatanTotalVol" value="500" inputmode="decimal"></div>
+    <button class="calc-btn" onclick="calcMgEklampsia()">Hitung ▶</button>
+    <div class="calc-result" id="mgEklampsiaResult"></div>
+    <div class="nurse-box" id="mgEklampsiaNurse"></div>
+  </div>
+
+  <div class="protocol-card">
+    <div class="protocol-head"><span class="badge badge-green">PROTOKOL</span><span class="card-title">Panduan Standar Pemberian — Magnesium Sulfat</span></div>
+    <div class="protocol-body">
+      <div class="table-wrap">
+      <table>
+        <tr><th>Skenario</th><th>Obat & Jumlah</th><th>Pengenceran</th><th>Durasi</th><th>Kecepatan</th></tr>
+        <tr><td>Torsades de pointes / kejang akut</td><td>1 flakon MgSO4 40% (2 g = 5 mL)</td><td>Encerkan dalam 100 mL NaCl 0,9%</td><td>5–15 menit</td><td>Infusion pump, drip cepat</td></tr>
+        <tr><td>Eklampsia/PEB — loading</td><td>4–5 g MgSO4 40% (10–12,5 mL)</td><td>Encerkan dalam 100 mL NaCl 0,9%/D5%</td><td>10–20 menit</td><td>Infusion pump; ulang bolus 2 g bila kejang berulang</td></tr>
+        <tr><td>Eklampsia/PEB — rumatan</td><td>6 g MgSO4 40% (15 mL) dalam kolf</td><td>500 mL NaCl 0,9%/RL</td><td>6 jam (berlanjut hingga 24 jam pascasalin/kejang terakhir)</td><td>≈83 mL/jam = 1 g/jam (naikkan ke ±167 mL/jam untuk 2 g/jam bila diperlukan)</td></tr>
+        <tr><td>Defisiensi Mg non-urgent</td><td>Sesuai kalkulator dosis umum</td><td>Encerkan dalam 250–500 mL NaCl 0,9%</td><td>4–6 jam</td><td>Sesuai kalkulator</td></tr>
+      </table>
+      </div>
+      <div class="protocol-note">Sebelum dan selama tiap dosis rumatan: pastikan refleks patella positif, laju napas ≥16×/menit, dan urin ≥0,5 mL/kgBB/jam. Siapkan kalsium glukonas 10% 1 g IV sebagai antidotum toksisitas Mg.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== FOSFAT ===== -->
+<div id="tab-fosfat" class="section">
+
+  <div class="calc-box">
+    <div class="calc-title">🧮 Estimasi Defisit & Infus Fosfat</div>
+    <div class="calc-sub">Dosis berbasis berat badan sesuai derajat hipofosfatemia (dibatasi dosis maksimal per pemberian)</div>
+    <div class="calc-field"><label>Berat badan (kg)</label><input type="number" id="po4_bb" placeholder="cth. 60" inputmode="decimal"></div>
+    <div class="calc-field">
+      <label>Derajat hipofosfatemia</label>
+      <select id="po4_derajat">
+        <option value="sedang">Sedang (1,0–2,2 mg/dL, asimtomatik) — 0,08–0,16 mmol/kg selama 4–6 jam</option>
+        <option value="berat">Berat (&lt;1,0 mg/dL, asimtomatik) — 0,16–0,32 mmol/kg selama 4–6 jam</option>
+        <option value="sangatBerat">Berat + simtomatik — 0,32–0,64 mmol/kg selama 8–12 jam</option>
+      </select>
+    </div>
+    <div class="calc-field"><label>Konsentrasi sediaan fosfat (mmol/mL)</label><input type="number" id="po4_konsentrasi" value="3" inputmode="decimal" step="0.1"></div>
+    <button class="calc-btn" onclick="calcPO4()">Hitung ▶</button>
+    <div class="calc-result" id="po4Result"></div>
+    <div class="nurse-box" id="po4Nurse"></div>
+  </div>
+
+  <div class="protocol-card">
+    <div class="protocol-head"><span class="badge badge-green">PROTOKOL</span><span class="card-title">Panduan Standar Pemberian — Fosfat IV</span></div>
+    <div class="protocol-body">
+      <div class="table-wrap">
+      <table>
+        <tr><th>Skenario</th><th>Obat & Jumlah</th><th>Pengenceran</th><th>Durasi</th><th>Kecepatan</th></tr>
+        <tr><td>Sedang, asimtomatik</td><td>0,08–0,16 mmol/kg (maks ±20 mmol total)</td><td>Larutkan dalam 250–500 mL NaCl 0,9%/D5%</td><td>4–6 jam</td><td>1–3 mmol/jam</td></tr>
+        <tr><td>Berat, asimtomatik</td><td>0,16–0,32 mmol/kg (maks ±25 mmol total)</td><td>Idem</td><td>4–6 jam</td><td>1–3 mmol/jam</td></tr>
+        <tr><td>Berat + simtomatik</td><td>0,32–0,64 mmol/kg (maks ±30 mmol total)</td><td>Idem</td><td>8–12 jam</td><td>1–3 mmol/jam</td></tr>
+      </table>
+      </div>
+      <div class="protocol-note">Sebagian besar pasien membutuhkan &lt;25 mmol total per pemberian — jangan melebihi kebutuhan kalkulasi hanya untuk "mengejar" target cepat. Pantau kalsium, kalium (bila sediaan mengandung K), dan fungsi ginjal. Jangan campur dengan larutan kalsium. Bila sediaan fosfat IV tidak tersedia di fasilitas, diskusikan koreksi oral/rujukan dengan DPJP.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== BIKARBONAT ===== -->
+<div id="tab-bikarbonat" class="section">
+
+  <div class="calc-box">
+    <div class="calc-title">🧮 Defisit Bikarbonat — Metode Base Excess</div>
+    <div class="calc-sub">Defisit HCO3 (mEq) = 0,3 × BB(kg) × Base Excess</div>
+    <div class="calc-field"><label>Berat badan (kg)</label><input type="number" id="hco3_bb" placeholder="cth. 60" inputmode="decimal"></div>
+    <div class="calc-field"><label>Base Excess dari AGD (nilai absolut, mEq/L)</label><input type="number" id="hco3_be" placeholder="cth. 10" inputmode="decimal"></div>
+    <button class="calc-btn" onclick="calcHCO3()">Hitung ▶</button>
+    <div class="calc-result" id="hco3Result"></div>
+    <div class="nurse-box" id="hco3Nurse"></div>
+  </div>
+
+  <div class="protocol-card">
+    <div class="protocol-head"><span class="badge badge-green">PROTOKOL</span><span class="card-title">Panduan Standar Pemberian — Natrium Bikarbonat (Meylon 8,4%, 1 mEq/mL)</span></div>
+    <div class="protocol-body">
+      <div class="table-wrap">
+      <table>
+        <tr><th>Skenario</th><th>Obat & Jumlah</th><th>Pengenceran</th><th>Durasi</th><th>Kecepatan</th></tr>
+        <tr><td>Asidosis metabolik berat (non henti jantung), pH &lt;7,1 atau HCO3 &lt;8</td><td>Separuh dari defisit terhitung (Meylon 8,4%)</td><td>Encerkan dalam D5%/NaCl 0,9% (mis. perbandingan 1:1)</td><td>30–60 menit hingga beberapa jam</td><td>Infus perlahan; evaluasi ulang AGD sebelum melanjutkan sisa koreksi</td></tr>
+        <tr><td>Henti jantung / hiperkalemia mengancam jiwa</td><td>1 mEq/kgBB (empiris dewasa ±50 mEq)</td><td>Dapat tanpa pengenceran pada kegawatan</td><td>Bolus</td><td>IV push pelan, hanya atas instruksi tim resusitasi/DPJP</td></tr>
+      </table>
+      </div>
+      <div class="protocol-note">Jangan campur dengan larutan yang mengandung kalsium (presipitasi). Waspadai alkalosis metabolik, hipokalemia rebound, dan beban natrium tambahan (tiap 25 mL Meylon 8,4% ≈ 25 mEq Na).</div>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<script>
+// ===== TAB SWITCHING =====
+function switchTab(tab, btn) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  if (btn) btn.classList.add('active');
+  if (btn) {
+    const nav = document.getElementById('navTabs');
+    const btnLeft = btn.offsetLeft;
+    const btnWidth = btn.offsetWidth;
+    const navWidth = nav.offsetWidth;
+    nav.scrollTo({ left: btnLeft - navWidth/2 + btnWidth/2, behavior: 'smooth' });
+  }
+}
+
+// ===== CARD TOGGLE =====
+function toggleCard(header) {
+  const body = header.nextElementSibling;
+  const isOpen = body.classList.contains('open');
+  body.classList.toggle('open', !isOpen);
+  header.classList.toggle('open', !isOpen);
+}
+
+function toggleCaAnak() {
+  const v = document.getElementById('ca2_populasi').value;
+  document.getElementById('ca2_bbWrap').style.display = (v === 'anak') ? 'block' : 'none';
+}
+
+function showResult(id, text, isWarn) {
+  const el = document.getElementById(id);
+  const label = document.createElement('div');
+  label.className = 'tip-label';
+  label.style.color = 'var(--accent)';
+  label.style.fontFamily = 'var(--font)';
+  label.textContent = '🧮 HASIL KOREKSI';
+  el.innerHTML = '';
+  el.appendChild(label);
+  const body = document.createElement('div');
+  body.textContent = text;
+  el.appendChild(body);
+  el.classList.toggle('warn-result', !!isWarn);
+  el.classList.add('show');
+}
+function showNurse(id, text) {
+  const el = document.getElementById(id);
+  el.innerHTML = '<div class="tip-label">🩺 UNTUK PERAWAT</div>' + text;
+  el.classList.add('show');
+}
+
+// ===== NATRIUM =====
+function calcNaGlukosa() {
+  const na = parseFloat(document.getElementById('na1_measNa').value);
+  const gl = parseFloat(document.getElementById('na1_glukosa').value);
+  const factor = parseFloat(document.getElementById('na1_faktor').value);
+  if (isNaN(na) || isNaN(gl)) { showResult('naGlukosaResult', '⚠ Mohon lengkapi semua data dengan angka yang valid.', true); return; }
+  const corrected = na + factor * ((gl - 100) / 100);
+  const tambahan = corrected - na;
+  let interp = corrected < 135 ? 'Hiponatremia tetap ada setelah koreksi — cari penyebab lain, jangan anggap hanya akibat gula darah.' : corrected > 145 ? 'Hipernatremia setelah koreksi.' : 'Natrium terkoreksi berada dalam rentang normal — kemungkinan besar pseudo-hiponatremia akibat hiperglikemia.';
+  showResult('naGlukosaResult', `Na terkoreksi: ${corrected.toFixed(1)} mEq/L (+${tambahan.toFixed(1)} akibat glukosa ${gl})\n${interp}`);
+  showNurse('naGlukosaNurse', 'Jangan berikan NaCl 3% hanya berdasar Na terukur bila GDS masih tinggi. Cek ulang Na setelah GDS terkoreksi.');
+}
+
+function calcFWD() {
+  const curr = parseFloat(document.getElementById('na2_currentNa').value);
+  const targ = parseFloat(document.getElementById('na2_targetNa').value);
+  const wt = parseFloat(document.getElementById('na2_bb').value);
+  const koef = parseFloat(document.getElementById('na2_koef').value);
+  if (isNaN(curr) || isNaN(targ) || isNaN(wt)) { showResult('fwdResult', '⚠ Mohon lengkapi semua data dengan angka yang valid.', true); return; }
+  const tbw = koef * wt;
+  const fwd = tbw * ((curr / targ) - 1);
+  const rate48 = (fwd * 1000) / 48;
+  const rate24 = (fwd * 1000) / 24;
+  const maintenance = Math.round(30 * wt);
+  showResult('fwdResult', `Defisit cairan bebas: ${fwd.toFixed(2)} L (TBW ${tbw.toFixed(1)} L)\nKecepatan: ${rate48.toFixed(0)} mL/jam selama 48 jam (standar) atau ${rate24.toFixed(0)} mL/jam selama 24 jam (agresif)\n+ Rumatan ±${maintenance} mL/hari, plus kehilangan cairan berjalan (demam/diare)`);
+  showNurse('fwdNurse', 'Infus via pump, cairan hipotonik (NaCl 0,45%/D5%). Cek Na ulang tiap 4–6 jam. Maks penurunan 10–12 mEq/L/24 jam.');
+}
+
+function calcHipertonik() {
+  const na = parseFloat(document.getElementById('na3_serumNa').value);
+  const wt = parseFloat(document.getElementById('na3_bb').value);
+  const koef = parseFloat(document.getElementById('na3_koef').value);
+  const inf = parseFloat(document.getElementById('na3_infus').value);
+  if (isNaN(na) || isNaN(wt)) { showResult('hipertonikResult', '⚠ Mohon lengkapi semua data dengan angka yang valid.', true); return; }
+  const tbw = koef * wt;
+  const delta = (inf - na) / (tbw + 1);
+  const vol4 = Math.round(4 / delta * 1000);
+  const vol6 = Math.round(6 / delta * 1000);
+  const rate24 = Math.round(8 / delta * 1000 / 24);
+  showResult('hipertonikResult', `ΔNa per liter: ${delta.toFixed(2)} mEq/L (TBW ${tbw.toFixed(1)} L)\nUntuk naik 4–6 mEq/L (bolus akut): ${vol4}–${vol6} mL\nRumatan 24 jam (maks +8 mEq/L): ${rate24} mL/jam`);
+  showNurse('hipertonikNurse', 'Infus via pump. Bolus 100–150 mL boleh diulang 1–2×. Lapor dokter bila kenaikan Na mendekati 8 mEq/L/24 jam.');
+}
+
+// ===== KALIUM =====
+function calcKDefisit() {
+  const k = parseFloat(document.getElementById('k1_kadar').value);
+  if (isNaN(k)) { showResult('kDefisitResult', '⚠ Mohon isi kadar kalium.', true); return; }
+  const deficit = Math.max(0, (4.0 - k) * 300);
+  let route = k < 2.5 ? 'IV wajib via jalur sentral — pasang monitor jantung kontinu' : k < 3.0 ? 'Kombinasi IV + oral' : 'Oral diutamakan bila saluran cerna baik';
+  showResult('kDefisitResult', `Defisit K ≈ ${deficit.toFixed(0)} mEq | Jalur: ${route}\nBatas: perifer 10 mEq/jam (≤40 mEq/L) · sentral 20 mEq/jam · kegawatan ICU 40 mEq/jam (≤60 mEq/L)\nContoh racikan: 20 mL KCl 7,46% (20 mEq) + NaCl 0,9% hingga 500 mL → 250 mL/jam`);
+  showNurse('kDefisitNurse', 'Cek Mg bersamaan — K sering tidak naik bila Mg rendah. KCl tidak boleh dibolus. Cek K ulang tiap 1–2 jam.');
+}
+
+function calcKCLRate() {
+  const dosis = parseFloat(document.getElementById('k2_dosis').value);
+  const vol = parseFloat(document.getElementById('k2_volume').value);
+  const waktu = parseFloat(document.getElementById('k2_waktu').value);
+  const line = document.getElementById('k2_line').value;
+  if (isNaN(dosis) || isNaN(vol) || isNaN(waktu) || waktu <= 0) { showResult('kclRateResult', '⚠ Mohon lengkapi semua data dengan angka yang valid.', true); return; }
+  const rateMLh = vol / waktu;
+  const rateMEqh = dosis / waktu;
+  const konsentrasi = (dosis / vol) * 1000;
+  const menit = waktu * 60;
+  const gttMakro = Math.round((vol / menit) * 20);
+  const gttMikro = Math.round((vol / menit) * 60);
+  const batasRate = line === 'perifer' ? 10 : 20;
+  const batasKonsentrasi = line === 'perifer' ? 40 : 60;
+  const lewatRate = rateMEqh > batasRate;
+  const lewatKonsentrasi = konsentrasi > batasKonsentrasi;
+  const lewatBatas = lewatRate || lewatKonsentrasi;
+  let peringatan = '→ Masih dalam batas aman jalur ' + line + ' (maks ' + batasRate + ' mEq/jam, konsentrasi ≤' + batasKonsentrasi + ' mEq/L).';
+  if (lewatBatas) {
+    peringatan = '⚠ MELEBIHI batas aman jalur ' + line + '! ';
+    if (lewatRate) peringatan += 'Kecepatan ' + rateMEqh.toFixed(1) + ' mEq/jam melebihi maks ' + batasRate + ' mEq/jam. ';
+    if (lewatKonsentrasi) peringatan += 'Konsentrasi ' + konsentrasi.toFixed(0) + ' mEq/L melebihi maks ' + batasKonsentrasi + ' mEq/L. ';
+    peringatan += 'Perlambat laju, tambah volume pelarut, atau pindah ke jalur dengan batas lebih tinggi + monitor ketat.';
+  }
+  showResult('kclRateResult', `${rateMLh.toFixed(0)} mL/jam (${rateMEqh.toFixed(1)} mEq/jam) | Konsentrasi ${konsentrasi.toFixed(0)} mEq/L\nTetes: makro ${gttMakro}/menit · mikro ${gttMikro}/menit\n${peringatan}`, lewatBatas);
+  showNurse('kclRateNurse', 'Wajib infusion/syringe pump. EKG kontinu bila >10 mEq/jam atau via sentral. Cek area infus rutin. KCl tidak boleh dibolus.');
+}
+
+// ===== KALSIUM =====
+function calcCorrCa() {
+  const ca = parseFloat(document.getElementById('ca1_kadar').value);
+  const alb = parseFloat(document.getElementById('ca1_albumin').value);
+  if (isNaN(ca) || isNaN(alb)) { showResult('corrCaResult', '⚠ Mohon lengkapi semua data dengan angka yang valid.', true); return; }
+  const corrected = ca + 0.8 * (4.0 - alb);
+  showResult('corrCaResult', `Ca terkoreksi: ${corrected.toFixed(2)} mg/dL (+${(corrected - ca).toFixed(2)} akibat albumin ${alb})\n${corrected < 8.5 ? '→ Hipokalsemia' : corrected > 10.5 ? '→ Hiperkalsemia' : '→ Normal'}`);
+  showNurse('corrCaNurse', 'Konfirmasi dengan kalsium ion bila pasien kritis atau ada gangguan asam-basa berat.');
+}
+
+function calcCaDose() {
+  const populasi = document.getElementById('ca2_populasi').value;
+  if (populasi === 'dewasa') {
+    showResult('caDoseResult', `Ca glukonas 10%: 1–2 g (10–20 mL) IV pelan, 10 menit\n≈93–186 mg (4,65–9,3 mEq) Ca elemental · dapat diulang tiap 10–60 menit`);
+  } else {
+    const bb = parseFloat(document.getElementById('ca2_bb').value);
+    if (isNaN(bb)) { showResult('caDoseResult', '⚠ Mohon isi berat badan anak.', true); return; }
+    const doseMg = Math.min(100 * bb, 2000);
+    const volumeML = doseMg / 100;
+    const ampul = Math.ceil(volumeML / 10);
+    showResult('caDoseResult', `Ca glukonas 10%: ${doseMg.toFixed(0)} mg (≈${volumeML.toFixed(1)} mL, ${ampul} ampul), ±100 mg/kg (rentang 50–200 mg/kg, maks 2000 mg)\nIV pelan, 10 menit, monitor jantung kontinu`);
+  }
+  showNurse('caDoseNurse', 'Berikan pelan, monitor nadi (stop bila bradikardia). Hindari satu jalur dengan bikarbonat/fosfat — dapat mengendap.');
+}
+
+// ===== MAGNESIUM =====
+function calcMgDose() {
+  const dose_g = parseFloat(document.getElementById('mg1_dosis').value);
+  const conc = parseInt(document.getElementById('mg1_konsentrasi').value);
+  if (isNaN(dose_g)) { showResult('mgDoseResult', '⚠ Mohon isi dosis yang dibutuhkan.', true); return; }
+  const mgPerMl = conc * 10;
+  const volNeeded = (dose_g * 1000) / mgPerMl;
+  const mmol = dose_g / 0.246;
+  showResult('mgDoseResult', `${dose_g} g MgSO4 ${conc}% = ${volNeeded.toFixed(1)} mL (${mmol.toFixed(1)} mmol)\nKegawatan: encerkan 100 mL NS, 5–15 menit · Non-urgent: 250–500 mL NS, 4–6 jam`);
+  showNurse('mgDoseNurse', 'Monitor refleks patella, napas, dan TD selama pemberian. Stop dan lapor dokter bila refleks hilang atau napas <12x/menit.');
+}
+
+function calcMgEklampsia() {
+  const ld = parseFloat(document.getElementById('mg2_loadingDosis').value) || 4;
+  const lv = parseFloat(document.getElementById('mg2_loadingVolume').value) || 100;
+  const lw = parseFloat(document.getElementById('mg2_loadingWaktu').value) || 20;
+  const rd = parseFloat(document.getElementById('mg2_rumatanDosis').value) || 1;
+  const tm = parseFloat(document.getElementById('mg2_rumatanTotalMg').value) || 6;
+  const tv = parseFloat(document.getElementById('mg2_rumatanTotalVol').value) || 500;
+  const loadingRateMLh = Math.round(lv / (lw / 60));
+  const loadingGtt = Math.round((lv / lw) * 20);
+  const mgPerML = (tm * 1000) / tv;
+  const rumatanRateMLh = (rd * 1000) / mgPerML;
+  showResult('mgEklampsiaResult', `Loading: ${ld} g/${lv} mL, ${lw} menit → ${loadingRateMLh} mL/jam (≈${loadingGtt} tetes/menit)\nRumatan: ${rd} g/jam dari ${tm} g/${tv} mL → ${rumatanRateMLh.toFixed(1)} mL/jam`);
+  showNurse('mgEklampsiaNurse', 'Cek refleks patella, napas ≥16x/menit, dan urin ≥0,5 mL/kgBB/jam sebelum tiap dosis rumatan. Siapkan kalsium glukonas sebagai antidotum.');
+}
+
+// ===== FOSFAT =====
+function calcPO4() {
+  const bb = parseFloat(document.getElementById('po4_bb').value);
+  const derajat = document.getElementById('po4_derajat').value;
+  const konsentrasi = parseFloat(document.getElementById('po4_konsentrasi').value) || 3;
+  if (isNaN(bb)) { showResult('po4Result', '⚠ Mohon isi berat badan.', true); return; }
+  let mmolPerKg, durasi, batasMaks;
+  if (derajat === 'sedang') { mmolPerKg = 0.12; durasi = 6; batasMaks = 20; }
+  else if (derajat === 'berat') { mmolPerKg = 0.24; durasi = 6; batasMaks = 25; }
+  else { mmolPerKg = 0.48; durasi = 10; batasMaks = 30; }
+  let totalMmol = mmolPerKg * bb;
+  const dibatasi = totalMmol > batasMaks;
+  if (dibatasi) totalMmol = batasMaks;
+  const volumeML = totalMmol / konsentrasi;
+  const rateMLh = volumeML / durasi;
+  showResult('po4Result', `Dosis: ${totalMmol.toFixed(1)} mmol${dibatasi ? ' (dibatasi maks ' + batasMaks + ' mmol)' : ''} | Volume: ${volumeML.toFixed(1)} mL (${konsentrasi} mmol/mL)\n${durasi} jam → ${rateMLh.toFixed(1)} mL/jam (${(totalMmol/durasi).toFixed(1)} mmol/jam)`);
+  showNurse('po4Nurse', 'Pantau Ca dan K selama infus. Jangan satu jalur dengan kalsium. Kurangi dosis bila gangguan ginjal.');
+}
+
+// ===== BIKARBONAT =====
+function calcHCO3() {
+  const bb = parseFloat(document.getElementById('hco3_bb').value);
+  const be = Math.abs(parseFloat(document.getElementById('hco3_be').value));
+  if (isNaN(bb) || isNaN(be)) { showResult('hco3Result', '⚠ Mohon lengkapi semua data dengan angka yang valid.', true); return; }
+  const deficit = 0.3 * bb * be;
+  const half = deficit / 2;
+  showResult('hco3Result', `Defisit HCO3 ≈ ${deficit.toFixed(0)} mEq\nAwal (½ defisit): ${half.toFixed(0)} mL Meylon 8,4% · Penuh: ${deficit.toFixed(0)} mL`);
+  showNurse('hco3Nurse', 'Berikan separuh dosis dulu, infus pelan (bukan bolus). Jangan campur dengan cairan kalsium. Evaluasi ulang AGD 30–60 menit.');
+}
+</script>
+</body>
+</html>
